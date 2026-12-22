@@ -24,6 +24,8 @@
 
     <!-- Default job for exec:exec. Override: -Dexec.mainClass=... -->
     <exec.mainClass>dev.learning.billingspark.jobs.HelloSparkJob</exec.mainClass>
+    <!-- Arguments for the job's main method, separated by spaces. Example: -Djob.args="data/raw 1000000 42" -->
+    <job.args></job.args>
   </properties>
 
   <dependencies>
@@ -63,12 +65,8 @@
         <version>3.5.1</version>
         <configuration>
           <executable>${java.home}/bin/java</executable>
-          <arguments>
-            <argument>@${project.basedir}/spark-jvm.args</argument>
-            <argument>-classpath</argument>
-            <classpath/>
-            <argument>${exec.mainClass}</argument>
-          </arguments>
+          <!-- One string, split on spaces. %classpath is replaced by the project classpath. -->
+          <commandlineArgs>@${project.basedir}/spark-jvm.args -classpath %classpath ${exec.mainClass} ${job.args}</commandlineArgs>
         </configuration>
       </plugin>
 

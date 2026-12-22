@@ -1,0 +1,97 @@
+package dev.learning.billingspark.generator;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Random;
+import java.util.function.Consumer;
+
+/**
+ * Creates invoice rows, some of them dirty on purpose. Pure logic, no I/O: the caller decides where rows go.
+ * The same seed and asOfDate always give the same rows, so runs and tests are reproducible.
+ */
+public final class InvoiceGenerator {
+
+    /** Each defect type gets this share of the rows (7 types x 1% = about 7% dirty rows). */
+    private static final double DEFECT_RATE = 0.01;
+
+    private static final Defect[] DEFECTS =
+            Arrays.stream(Defect.values()).filter(d -> d != Defect.NONE).toArray(Defect[]::new);
+    private static final List<String> BAD_COUNTRIES = List.of("XX", "ZZ", "D3");
+    private static final List<String> BAD_CURRENCIES = List.of("XYZ", "ABC", "EU");
+    private static final DateTimeFormatter EUROPEAN_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+    public record GeneratedRow(RawInvoice invoice, Defect defect) {
+    }
+
+    private final long seed;
+    private final LocalDate asOfDate;
+
+    public InvoiceGenerator(long seed, LocalDate asOfDate) {
+        this.seed = seed;
+        this.asOfDate = asOfDate;
+    }
+
+    /** Sends rows one by one to {@code out}, so 1M rows never have to be in memory at the same time. */
+    public void generate(int rows, Consumer<GeneratedRow> out) {
+        Random random = new Random(seed);
+        RawInvoice previous = null;
+        for (int n = 1; n <= rows; n++) {
+            Defect defect = pickDefect(random);
+            // A duplicate copies the previous row, so the first row cannot be one.
+            if (defect == Defect.DUPLICATE_ID && previous == null) {
+                defect = Defect.NONE;
+            }
+            RawInvoice invoice = defect == Defect.DUPLICATE_ID
+                    ? previous
+                    : applyDefect(validInvoice(n, random), defect, random);
+            out.accept(new GeneratedRow(invoice, defect));
+            previous = invoice;
+        }
+    }
+
+    private static Defect pickDefect(Random random) {
+        int index = (int) (random.nextDouble() / DEFECT_RATE);
+        return index < DEFECTS.length ? DEFECTS[index] : Defect.NONE;
+    }
+
+    private RawInvoice validInvoice(int n, Random random) {
+        ReferenceData.Country country = pick(ReferenceData.COUNTRIES, random);
+        return new RawInvoice(
+                "INV-%08d".formatted(n),
+                "CUST-%04d".formatted(random.nextInt(1, 2001)),
+                country.code(),
+                country.currency(),
+                asOfDate.minusDays(random.nextInt(730)).toString(),
+                // 100..500000 cents = 1.00..5000.00. BigDecimal with scale 2, never double.
+                BigDecimal.valueOf(random.nextInt(100, 500_001), 2).toPlainString(),
+                pick(ReferenceData.STATUSES, random));
+    }
+
+    private RawInvoice applyDefect(RawInvoice v, Defect defect, Random random) {
+        return switch (defect) {
+            case NONE -> v;
+            case DUPLICATE_ID -> throw new IllegalArgumentException("Duplicates are made in generate()");
+            case MISSING_FIELD -> switch (random.nextInt(3)) {
+                case 0 -> v.withCustomerId("");
+                case 1 -> v.withCountry("");
+                default -> v.withAmountNet("");
+            };
+            case NON_POSITIVE_AMOUNT -> v.withAmountNet(random.nextBoolean() ? "0.00" : "-" + v.amountNet());
+            case INVALID_COUNTRY -> v.withCountry(pick(BAD_COUNTRIES, random));
+            case INVALID_CURRENCY -> v.withCurrency(pick(BAD_CURRENCIES, random));
+            case BAD_DATE_FORMAT -> v.withIssueDate(switch (random.nextInt(3)) {
+                case 0 -> LocalDate.parse(v.issueDate()).format(EUROPEAN_DATE);
+                case 1 -> "2026-13-01";
+                default -> "yesterday";
+            });
+            case FUTURE_DATE -> v.withIssueDate(asOfDate.plusDays(random.nextInt(1, 366)).toString());
+        };
+    }
+
+    private static <T> T pick(List<T> values, Random random) {
+        return values.get(random.nextInt(values.size()));
+    }
+}

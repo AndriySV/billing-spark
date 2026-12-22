@@ -1,7 +1,7 @@
 # billing-spark
 
 Learning project: a billing batch pipeline with Apache Spark 4.3.0 (Java 21, Maven, DataFrame API).
-Full plan and rules: [docs/PLAN.md](docs/PLAN.md). Current state: skeleton plus a smoke-test job.
+Full plan and rules: [docs/PLAN.md](docs/PLAN.md). Current state: skeleton, a smoke-test job, and the raw data generator.
 
 ## Requirements
 JDK 21 and Maven. If your default `java` is another version:
@@ -20,7 +20,15 @@ For a small jar without Spark (cluster use): `mvn clean package -Dspark.scope=pr
     mvn compile exec:exec
 
 It runs in a new JVM with the needed `--add-opens` options (file `spark-jvm.args`).
-Other jobs later: `mvn compile exec:exec -Dexec.mainClass=dev.learning.billingspark.jobs.<Job>`.
+Other jobs: `mvn compile exec:exec -Dexec.mainClass=dev.learning.billingspark.jobs.<Job> -Djob.args="arg1 arg2"`.
+
+## Generate raw data
+
+    mvn compile exec:exec -Dexec.mainClass=dev.learning.billingspark.jobs.GenerateDataJob -Djob.args="data/raw 1000000 42"
+
+Args (all optional): output folder, number of rows (default 100000), random seed (default 42), asOfDate (default today, e.g. `2026-12-01`). The same seed and asOfDate always give the same files.
+It writes `data/raw/invoices/invoices.csv` (about 7% of rows are dirty on purpose) and `data/raw/tax_rates/tax_rates.csv`,
+and logs how many rows have each kind of defect.
 
 ## Spark UI
 While a job runs, open http://localhost:4040. It closes when the job ends.

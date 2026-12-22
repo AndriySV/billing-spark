@@ -1,0 +1,79 @@
+# Spark Learning Project: Plan
+
+## About me and the goal
+I am a senior Java / backend engineer (11+ years). I know Java, Spring Boot, Kafka, Kubernetes, PostgreSQL, and AWS. I work in the billing / financial data domain. I have no experience with Apache Spark.
+
+This project is for learning. I want to understand how Spark works and learn the right way to use it, not just a way that works. Treat me as an experienced Java developer who is new to Spark. Short analogies to Java Streams or Spring are welcome. English is not my native language, so use simple, clear wording in code comments, docs, and replies.
+
+## What we are building
+A Billing Batch Pipeline with Apache Spark. One project that grows over time.
+
+Phases:
+1. Phase 1: Batch pipeline in local mode (`local[*]`) on my machine.
+2. Phase 2: Same jobs in cluster mode on my Linux server, which already has Kubernetes (`spark-submit` with `k8s://`, container image, RBAC).
+3. Phase 3: Billing reconciliation (compare internal invoices with a "provider export": joins, shuffle, data skew, Spark UI).
+4. Phase 4: Streaming with Kafka and Structured Streaming.
+
+Design so later phases can be added without a rewrite. Implement only what the current phase needs.
+
+## Technical decisions
+- Java 21, Maven, single module for now.
+- Apache Spark 4.x with Scala 2.13 artifacts (e.g. `spark-sql_2.13`). Always check the current stable version on the official Spark site / Maven Central. Do not guess versions. Chosen: **Spark 4.3.0** (latest release on Maven Central, runs on Java 17/21/25).
+- DataFrame / Dataset API only. No RDD API.
+- No Spring / Spring Boot. Plain Java `main` methods. Spark has its own lifecycle and dependencies, and Spring only adds classpath conflicts.
+- Tests: JUnit 5 with a local `SparkSession`.
+- Config: keep it simple (properties file or system properties).
+- Spark dependency scope is switchable with a Maven property (default `compile` for local runs, `provided` for cluster builds). Fat jar (Maven Shade or equivalent) is prepared for Phase 2.
+- Logging: Log4j2 with a small `log4j2.properties` that reduces Spark noise.
+
+## Best practices to follow (explain briefly where used)
+- Explicit schemas. No `inferSchema` in main code.
+- Money as `DecimalType(18,2)`, never `double`.
+- Prefer built-in functions (`org.apache.spark.sql.functions`) over UDFs and Java lambdas.
+- Store data as Parquet, not CSV.
+- Keep transformation logic in pure methods (`Dataset<Row> -> Dataset<Row>`), separate from I/O, so it is easy to unit test.
+- One `SparkSession` created in one place (a small factory).
+- Data layout (bronze / silver / gold):
+  - `data/raw/` generated CSV/JSON, intentionally messy
+  - `data/clean/` validated, typed, Parquet
+  - `data/reports/` aggregated, Parquet
+
+## Domain and data (Phase 1)
+Invoices (generated, about 100k to 1M rows, size configurable):
+`invoice_id`, `customer_id`, `country`, `currency`, `issue_date`, `amount_net`, `status`
+
+Reference data: small `tax_rates` CSV (country -> tax rate).
+
+The data generator is plain Java (no Spark) and makes deliberately dirty data: duplicate `invoice_id`, null/empty required fields, negative or zero amounts, invalid currency/country codes, bad date formats, future dates.
+
+## Planned jobs (Phase 1, NOT implemented yet)
+1. `GenerateDataJob`: creates raw files.
+2. `CleanInvoicesJob`: reads raw data with an explicit schema, validates, removes duplicates, writes clean Parquet. Invalid rows go to `rejected/` with a reject reason column.
+3. `MonthlyRevenueJob`: reads clean data, joins tax rates, computes gross amount, aggregates by month, country, and currency. Writes Parquet reports.
+
+Each job has its own `main`, takes input/output paths as arguments (with defaults), and logs simple row counts.
+
+## Tests (planned)
+- Unit tests for pure transformation methods using small in-memory Datasets.
+- One simple end-to-end test (generate small data -> clean -> report) in a temp directory.
+
+## Known pitfall
+On Java 17+, Spark can fail with `InaccessibleObjectException` because of module access. Needed `--add-opens` JVM options must be set for Maven Surefire, for running jobs from Maven (`exec-maven-plugin`), and documented for an IntelliJ IDEA run configuration. The options are taken from `extraJavaTestArgs` in the official Spark 4.3.0 `pom.xml`.
+
+## Out of scope for now
+Kubernetes, Docker image, Kafka, streaming, Spring, Delta/Iceberg, Databricks, CI/CD. We discuss these in later steps.
+
+## How we work together
+- Step by step, not everything in one shot. Propose a plan, wait for my OK, then build.
+- The project must build (`mvn clean verify`) before a step is called done.
+- Code is short, clear, and focused on learning. Comments explain why, especially where Spark differs from normal Java (lazy evaluation, actions, shuffle).
+- If unsure about a version, API, or config, check the official documentation. Do not guess.
+- Point out trade-offs, common mistakes, and better or more current ways, even if I did not ask.
+
+## Current status
+(Update this section after each step.)
+- [x] Skeleton created
+- [ ] Phase 1: data generator
+- [ ] Phase 1: CleanInvoicesJob
+- [ ] Phase 1: MonthlyRevenueJob
+- [ ] Phase 2: Kubernetes

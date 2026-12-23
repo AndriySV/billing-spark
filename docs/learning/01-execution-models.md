@@ -161,3 +161,39 @@ CleanInvoicesJob (application, 1 driver)
 ```
 
 You can see these jobs in the Spark UI (http://localhost:4040) while the application runs.
+
+## Parquet vs CSV: why Spark writes Parquet
+
+CSV stores data **row by row** as text. Parquet stores it **column by column** in a binary,
+compressed form, with the schema and min/max statistics inside the file.
+
+```
+CSV (row by row, text)                  Parquet (column by column, binary)
+──────────────────────────────────────  ─────────────────────────────────────────────────
+INV-1,CUST-7,DE,EUR,2026-03-15,100.00   invoice_id : INV-1  INV-2  INV-3  ...
+INV-2,CUST-9,FR,EUR,2026-04-01,50.50    country    : DE     FR     DE     ...  (compressed)
+INV-3,CUST-2,DE,EUR,2026-05-20,75.25    amount_net : 100.00 50.50  75.25  ...  (decimal)
+                                        + schema + min/max for each block
+```
+
+Why Spark likes it:
+- **Reads only the needed columns.** MonthlyRevenueJob needs 5 of 7 columns; Parquet does
+  not even read `invoice_id` and `customer_id`. A CSV must always be read whole.
+- **Skips blocks.** Each block has min/max values, so for `issue_date >= 2026-06` Spark skips
+  blocks that cannot match (predicate pushdown; visible as `PushedFilters` in `explain()`).
+- **Keeps types.** A date stays a date, money stays `decimal(18,2)`. With CSV everything is
+  text and must be parsed (`try_cast`) on every read.
+- **Small.** Values of one type sit together and compress well: our 53 MB CSV became 12 MB.
+- **Splits well.** `part-*` files and blocks map to partitions and tasks.
+
+What it does NOT give, and its costs:
+- **Less disk and less I/O, not less RAM.** After loading, Spark decodes the data in memory.
+- **Not human-readable** (binary).
+- **Immutable.** You cannot change one row in place; you write new files and replace old
+  ones. Table formats like Delta Lake or Iceberg do this on top of Parquet (out of scope).
+- **Bad for single-row updates or small files people read.** Great for reading many rows
+  and few columns (analytics).
+
+Analogy: CSV is like a row database (PostgreSQL), Parquet like a column database (Redshift,
+ClickHouse). That is why we use CSV only for the messy raw input, and Parquet for everything
+Spark writes (`data/clean/`, `data/rejected/`, `data/reports/`).

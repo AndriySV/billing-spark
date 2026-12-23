@@ -33,6 +33,19 @@ public final class InvoiceSchemas {
             .add("amount_net", MONEY)
             .add("status", DataTypes.StringType);
 
+    /**
+     * Monthly revenue report (output of MonthlyRevenueJob). Money columns are summed per group.
+     * month is text "yyyy-MM": easy to read, and it sorts correctly as text.
+     */
+    public static final StructType MONTHLY_REVENUE = new StructType()
+            .add("month", DataTypes.StringType)
+            .add("country", DataTypes.StringType)
+            .add("currency", DataTypes.StringType)
+            .add("invoice_count", DataTypes.LongType, false)
+            .add("amount_net", MONEY)
+            .add("tax_amount", MONEY)
+            .add("amount_gross", MONEY);
+
     /** Tax rates are trusted reference data, so they are typed when read. */
     public static final StructType TAX_RATES = new StructType()
             .add("country", DataTypes.StringType)

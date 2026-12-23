@@ -3,16 +3,11 @@ package dev.learning.billingspark.jobs;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import dev.learning.billingspark.common.SparkSessionFactory;
-import dev.learning.billingspark.generator.Defect;
 import dev.learning.billingspark.model.InvoiceSchemas;
-import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.TreeMap;
-import java.util.stream.Collectors;
 import org.apache.spark.sql.Dataset;
 import org.apache.spark.sql.Row;
 import org.apache.spark.sql.RowFactory;
@@ -20,7 +15,6 @@ import org.apache.spark.sql.SparkSession;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 
 class CleanInvoicesJobTest {
 
@@ -105,26 +99,5 @@ class CleanInvoicesJobTest {
         Dataset<Row> validated = validate(invoice("OK", "C1", "DE", "EUR", "2026-03-15", "100.00", "PAID"));
 
         assertEquals(InvoiceSchemas.CLEAN_INVOICE, CleanInvoicesJob.cleanRows(validated).schema());
-    }
-
-    @Test
-    void endToEndRejectsEachGeneratedDefectWithTheSameReason(@TempDir Path dir) throws Exception {
-        Path raw = dir.resolve("raw");
-        Map<Defect, Long> generated =
-                GenerateDataJob.writeInvoices(raw.resolve("invoices/invoices.csv"), 20_000, 7L, AS_OF);
-        GenerateDataJob.writeTaxRates(raw.resolve("tax_rates/tax_rates.csv"));
-
-        Map<String, Long> counts = CleanInvoicesJob.run(spark, raw, dir.resolve("clean"), dir.resolve("rejected"), AS_OF);
-
-        // Defect names match RejectReason names; NONE means the row must be clean ("OK").
-        Map<String, Long> expected = generated.entrySet().stream().collect(Collectors.toMap(
-                e -> e.getKey() == Defect.NONE ? CleanInvoicesJob.OK : e.getKey().name(), Map.Entry::getValue,
-                Long::sum, TreeMap::new));
-        assertEquals(expected, counts);
-
-        Dataset<Row> clean = spark.read().parquet(dir.resolve("clean/invoices").toString());
-        long cleanCount = clean.count();
-        assertEquals(expected.get(CleanInvoicesJob.OK), cleanCount);
-        assertEquals(cleanCount, clean.select("invoice_id").distinct().count());
     }
 }

@@ -8,6 +8,8 @@ import static org.apache.spark.sql.functions.trim;
 import static org.apache.spark.sql.functions.try_to_date;
 import static org.apache.spark.sql.functions.when;
 
+import dev.learning.billingspark.common.PlanExplainer;
+import dev.learning.billingspark.common.ReferenceReader;
 import dev.learning.billingspark.common.SparkSessionFactory;
 import dev.learning.billingspark.model.InvoiceSchemas;
 import dev.learning.billingspark.model.ReferenceData;
@@ -69,17 +71,17 @@ public final class CleanInvoicesJob {
         // Valid countries come from the reference file (the list of countries we have tax rates for),
         // not from code. The file is tiny, so we bring it to the driver as a Java Set.
         // collectAsList() is an ACTION: this line already runs a small Spark job.
-        Set<String> validCountries = new HashSet<>(spark.read()
-                .schema(InvoiceSchemas.TAX_RATES)
-                .option("header", "true")
-                .csv(rawDir.resolve("tax_rates").toString())
+        Set<String> validCountries = new HashSet<>(ReferenceReader.taxRates(spark, rawDir)
                 .select("country")
                 .as(Encoders.STRING())
                 .collectAsList());
 
         // We use this result 3 times (two writes and the counts). Without cache() every action would read
         // and parse the CSV again from the start, because Spark is lazy and keeps only the plan, not the data.
-        Dataset<Row> validated = validate(raw, validCountries, asOfDate).cache();
+        Dataset<Row> validated = validate(raw, validCountries, asOfDate);
+        // Explain BEFORE cache(): after it, the plan would only show "read from cache" and hide the real work.
+        PlanExplainer.explainIfEnabled("clean-invoices: validate", validated);
+        validated.cache();
         try {
             cleanRows(validated).write().mode(SaveMode.Overwrite).parquet(cleanDir.resolve("invoices").toString());
             rejectedRows(validated).write().mode(SaveMode.Overwrite).parquet(rejectedDir.resolve("invoices").toString());

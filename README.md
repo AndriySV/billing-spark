@@ -1,7 +1,7 @@
 # billing-spark
 
 Learning project: a billing batch pipeline with Apache Spark 4.3.0 (Java 21, Maven, DataFrame API).
-Full plan and rules: [docs/PLAN.md](docs/PLAN.md). Current state: skeleton, a smoke-test job, the raw data generator, and CleanInvoicesJob.
+Full plan and rules: [docs/PLAN.md](docs/PLAN.md). Current state: Phase 1 done: data generator, CleanInvoicesJob, MonthlyRevenueJob.
 
 ## Requirements
 JDK 21 and Maven. If your default `java` is another version:
@@ -38,6 +38,15 @@ Args (all optional): raw folder, clean folder, rejected folder, asOfDate (defaul
 Valid rows go to `data/clean/invoices/` (typed Parquet). Bad rows go to `data/rejected/invoices/` (original text + `reject_reason`).
 The logged counts equal the generator's counts (`OK` = `NONE`, every other reason = the same defect).
 
+## Monthly revenue report
+
+    mvn compile exec:exec -Dexec.mainClass=dev.learning.billingspark.jobs.MonthlyRevenueJob
+
+Args (all optional): clean folder, raw folder (for `tax_rates`), reports folder.
+Reads `data/clean/invoices/`, keeps ISSUED and PAID invoices, adds tax (rounded per invoice) and writes revenue
+per month, country and currency to `data/reports/monthly_revenue/` (one Parquet file).
+The small tax table is broadcast, so the invoices are not shuffled for the join.
+
 ## Spark UI
 The UI is a web server inside the driver: it lives only while the SparkSession is alive (http://localhost:4040,
 or 4041, 4042... if the port is busy). Our jobs finish in seconds, so ask the job to wait before it stops:
@@ -46,6 +55,14 @@ or 4041, 4042... if the port is busy). Our jobs finish in seconds, so ask the jo
 
 The job logs the UI address and waits 120 seconds after its work is done. In IntelliJ, add `-Dspark.ui.wait=120`
 to the VM options.
+
+## Explain the plan
+
+    mvn compile exec:exec -Dexec.mainClass=dev.learning.billingspark.jobs.MonthlyRevenueJob -Dspark.job.explain=true
+
+Prints the plan of the job's main Dataset before it runs, like `EXPLAIN` in SQL (nothing extra is executed).
+Look for `Exchange` (= shuffle), the join type (`BroadcastHashJoin` / `SortMergeJoin`) and the `Scan` lines.
+The Spark UI SQL tab (with `-Dspark.ui.wait=120`) shows the final plan with real row counts, like `EXPLAIN ANALYZE`.
 
 ## IntelliJ IDEA run configuration
 Spark needs extra JVM options on Java 17+, or you get `InaccessibleObjectException`.

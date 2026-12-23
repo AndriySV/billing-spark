@@ -75,5 +75,9 @@ Kubernetes, Docker image, Kafka, streaming, Spring, Delta/Iceberg, Databricks, C
 - [x] Skeleton created
 - [x] Phase 1: data generator (`GenerateDataJob` → `data/raw/invoices/`, `data/raw/tax_rates/`)
 - [x] Phase 1: CleanInvoicesJob (`data/clean/invoices/`, `data/rejected/invoices/` with `reject_reason`)
-- [ ] Phase 1: MonthlyRevenueJob
+- [x] Phase 1: MonthlyRevenueJob (`data/reports/monthly_revenue/`: ISSUED + PAID, tax rounded per invoice, broadcast join)
 - [ ] Phase 2: Kubernetes
+
+Design notes:
+- `tax_rates` is read from `data/raw/` by both CleanInvoicesJob and MonthlyRevenueJob (`ReferenceReader`). It is trusted
+  reference data, so it is not copied to `clean/`. Later it could move to its own `data/reference/` folder.

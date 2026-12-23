@@ -22,6 +22,9 @@ public final class ReferenceData {
 
     public static final List<String> STATUSES = List.of("ISSUED", "PAID", "CANCELLED");
 
+    /** Statuses that count as revenue: CANCELLED invoices are not revenue. */
+    public static final List<String> REVENUE_STATUSES = List.of("ISSUED", "PAID");
+
     private ReferenceData() {
     }
 }

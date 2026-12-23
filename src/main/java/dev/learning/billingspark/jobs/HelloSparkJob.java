@@ -4,6 +4,7 @@ import static org.apache.spark.sql.functions.col;
 import static org.apache.spark.sql.functions.count;
 import static org.apache.spark.sql.functions.sum;
 
+import dev.learning.billingspark.common.PlanExplainer;
 import dev.learning.billingspark.common.SparkSessionFactory;
 import java.math.BigDecimal;
 import java.util.List;
@@ -27,6 +28,7 @@ public final class HelloSparkJob {
         SparkSession spark = SparkSessionFactory.local("hello-spark");
         try {
             Dataset<Row> result = revenueByCountry(sampleInvoices(spark));
+            PlanExplainer.explainIfEnabled("hello-spark: revenue by country", result);
             // ACTION: show() makes Spark really run the plan above. Before this line nothing was computed.
             result.show();
         } finally {

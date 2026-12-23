@@ -19,14 +19,16 @@ Use JDK 21: `export JAVA_HOME=$(/usr/libexec/java_home -v 21)` (the default `jav
 - Run smoke job: `mvn compile exec:exec` (default job; other jobs: `-Dexec.mainClass=<class>`, main args: `-Djob.args="a b c"`)
 - Generate raw data: `mvn compile exec:exec -Dexec.mainClass=dev.learning.billingspark.jobs.GenerateDataJob -Djob.args="data/raw 1000000 42 2026-12-22"`
 - Clean data: `mvn compile exec:exec -Dexec.mainClass=dev.learning.billingspark.jobs.CleanInvoicesJob -Djob.args="data/raw data/clean data/rejected 2026-12-22"` (use the same asOfDate as the generator)
+- Monthly report: `mvn compile exec:exec -Dexec.mainClass=dev.learning.billingspark.jobs.MonthlyRevenueJob` (args: `[cleanDir] [rawDir] [reportsDir]`)
 - Cluster build (Spark not in jar): `mvn clean package -Dspark.scope=provided`
 - `--add-opens` flags live in the file `spark-jvm.args` (Java @argfile, used by Surefire and `exec:exec`).
 - All jobs run in a separate JVM via `exec:exec`, not `exec:java`: `--add-opens` cannot be set inside Maven's own JVM, and the plugin config (`commandlineArgs`) is shared by both goals, so `exec:java` is not supported.
 - `exec:exec` prints the job's output through Maven's log, so `mvn -q` hides it.
 - Spark UI: add `-Dspark.ui.wait=120` to keep a finished job alive (handled in `SparkSessionFactory.stop`; the pom passes it to the job JVM). Jobs must call `SparkSessionFactory.stop(spark)`, not `spark.stop()`.
+- Plan: add `-Dspark.job.explain=true` to print each job's main plan (`PlanExplainer.explainIfEnabled`, called before writes / before `cache()`).
 
 ## Layout
-Base package `dev.learning.billingspark`: `common` (SparkSessionFactory), `generator` (plain Java, no Spark: InvoiceGenerator, RawInvoice, Defect), `jobs` (HelloSparkJob, GenerateDataJob, CleanInvoicesJob), `model` (InvoiceSchemas, ReferenceData, RejectReason: shared by all jobs).
+Base package `dev.learning.billingspark`: `common` (SparkSessionFactory, ReferenceReader, PlanExplainer), `generator` (plain Java, no Spark: InvoiceGenerator, RawInvoice, Defect), `jobs` (HelloSparkJob, GenerateDataJob, CleanInvoicesJob, MonthlyRevenueJob), `model` (InvoiceSchemas, ReferenceData, RejectReason: shared by all jobs).
 - `Defect` names match `RejectReason` names on purpose: the end-to-end test compares the counts one by one.
 
 ## Spark gotchas seen here

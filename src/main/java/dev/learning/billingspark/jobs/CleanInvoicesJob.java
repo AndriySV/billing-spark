@@ -55,7 +55,7 @@ public final class CleanInvoicesJob {
         try {
             run(spark, rawDir, cleanDir, rejectedDir, asOfDate);
         } finally {
-            spark.stop();
+            SparkSessionFactory.stop(spark);
         }
     }
 

@@ -30,7 +30,7 @@ public final class HelloSparkJob {
             // ACTION: show() makes Spark really run the plan above. Before this line nothing was computed.
             result.show();
         } finally {
-            spark.stop();
+            SparkSessionFactory.stop(spark);
         }
     }
 

@@ -23,6 +23,7 @@ Use JDK 21: `export JAVA_HOME=$(/usr/libexec/java_home -v 21)` (the default `jav
 - `--add-opens` flags live in the file `spark-jvm.args` (Java @argfile, used by Surefire and `exec:exec`).
 - All jobs run in a separate JVM via `exec:exec`, not `exec:java`: `--add-opens` cannot be set inside Maven's own JVM, and the plugin config (`commandlineArgs`) is shared by both goals, so `exec:java` is not supported.
 - `exec:exec` prints the job's output through Maven's log, so `mvn -q` hides it.
+- Spark UI: add `-Dspark.ui.wait=120` to keep a finished job alive (handled in `SparkSessionFactory.stop`; the pom passes it to the job JVM). Jobs must call `SparkSessionFactory.stop(spark)`, not `spark.stop()`.
 
 ## Layout
 Base package `dev.learning.billingspark`: `common` (SparkSessionFactory), `generator` (plain Java, no Spark: InvoiceGenerator, RawInvoice, Defect), `jobs` (HelloSparkJob, GenerateDataJob, CleanInvoicesJob), `model` (InvoiceSchemas, ReferenceData, RejectReason: shared by all jobs).

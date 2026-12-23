@@ -26,6 +26,8 @@
     <exec.mainClass>dev.learning.billingspark.jobs.HelloSparkJob</exec.mainClass>
     <!-- Arguments for the job's main method, separated by spaces. Example: -Djob.args="data/raw 1000000 42" -->
     <job.args></job.args>
+    <!-- Seconds to keep a finished job alive so you can open the Spark UI (0 = no wait). Example: -Dspark.ui.wait=120 -->
+    <spark.ui.wait>0</spark.ui.wait>
   </properties>
 
   <dependencies>
@@ -65,8 +67,9 @@
         <version>3.5.1</version>
         <configuration>
           <executable>${java.home}/bin/java</executable>
-          <!-- One string, split on spaces. %classpath is replaced by the project classpath. -->
-          <commandlineArgs>@${project.basedir}/spark-jvm.args -classpath %classpath ${exec.mainClass} ${job.args}</commandlineArgs>
+          <!-- One string, split on spaces. %classpath is replaced by the project classpath.
+               exec:exec starts a NEW JVM, so a -D on the mvn command line reaches it only if it is passed here. -->
+          <commandlineArgs>@${project.basedir}/spark-jvm.args -Dspark.ui.wait=${spark.ui.wait} -classpath %classpath ${exec.mainClass} ${job.args}</commandlineArgs>
         </configuration>
       </plugin>
 

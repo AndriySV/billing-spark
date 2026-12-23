@@ -39,8 +39,13 @@ Valid rows go to `data/clean/invoices/` (typed Parquet). Bad rows go to `data/re
 The logged counts equal the generator's counts (`OK` = `NONE`, every other reason = the same defect).
 
 ## Spark UI
-While a job runs, open http://localhost:4040. It closes when the job ends.
-`HelloSparkJob` is very short, so to look at the UI add a pause (for example `Thread.sleep(60_000)`) before `spark.stop()`.
+The UI is a web server inside the driver: it lives only while the SparkSession is alive (http://localhost:4040,
+or 4041, 4042... if the port is busy). Our jobs finish in seconds, so ask the job to wait before it stops:
+
+    mvn compile exec:exec -Dexec.mainClass=dev.learning.billingspark.jobs.CleanInvoicesJob -Dspark.ui.wait=120
+
+The job logs the UI address and waits 120 seconds after its work is done. In IntelliJ, add `-Dspark.ui.wait=120`
+to the VM options.
 
 ## IntelliJ IDEA run configuration
 Spark needs extra JVM options on Java 17+, or you get `InaccessibleObjectException`.

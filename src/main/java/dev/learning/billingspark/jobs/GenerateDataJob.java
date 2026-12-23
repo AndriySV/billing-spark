@@ -3,7 +3,8 @@ package dev.learning.billingspark.jobs;
 import dev.learning.billingspark.generator.Defect;
 import dev.learning.billingspark.generator.InvoiceGenerator;
 import dev.learning.billingspark.generator.RawInvoice;
-import dev.learning.billingspark.generator.ReferenceData;
+import dev.learning.billingspark.model.InvoiceSchemas;
+import dev.learning.billingspark.model.ReferenceData;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -59,7 +60,7 @@ public final class GenerateDataJob {
     static void writeTaxRates(Path file) throws IOException {
         Files.createDirectories(file.getParent());
         List<String> lines = Stream.concat(
-                        Stream.of("country,tax_rate"),
+                        Stream.of(String.join(",", InvoiceSchemas.TAX_RATES.fieldNames())),
                         ReferenceData.COUNTRIES.stream().map(c -> c.code() + "," + c.taxRate().toPlainString()))
                 .toList();
         Files.write(file, lines);

@@ -1,5 +1,6 @@
 package dev.learning.billingspark.generator;
 
+import dev.learning.billingspark.model.ReferenceData;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -37,18 +38,22 @@ public final class InvoiceGenerator {
     /** Sends rows one by one to {@code out}, so 1M rows never have to be in memory at the same time. */
     public void generate(int rows, Consumer<GeneratedRow> out) {
         Random random = new Random(seed);
-        RawInvoice previous = null;
+        GeneratedRow previous = null;
         for (int n = 1; n <= rows; n++) {
             Defect defect = pickDefect(random);
             // A duplicate copies the previous row, so the first row cannot be one.
-            if (defect == Defect.DUPLICATE_ID && previous == null) {
+            if (defect == Defect.DUPLICATE && previous == null) {
                 defect = Defect.NONE;
             }
-            RawInvoice invoice = defect == Defect.DUPLICATE_ID
-                    ? previous
-                    : applyDefect(validInvoice(n, random), defect, random);
-            out.accept(new GeneratedRow(invoice, defect));
-            previous = invoice;
+            GeneratedRow row;
+            if (defect == Defect.DUPLICATE) {
+                // A copy of a bad row is still rejected for its first problem, so it keeps that label.
+                row = new GeneratedRow(previous.invoice(), previous.defect() == Defect.NONE ? Defect.DUPLICATE : previous.defect());
+            } else {
+                row = new GeneratedRow(applyDefect(validInvoice(n, random), defect, random), defect);
+            }
+            out.accept(row);
+            previous = row;
         }
     }
 
@@ -73,7 +78,7 @@ public final class InvoiceGenerator {
     private RawInvoice applyDefect(RawInvoice v, Defect defect, Random random) {
         return switch (defect) {
             case NONE -> v;
-            case DUPLICATE_ID -> throw new IllegalArgumentException("Duplicates are made in generate()");
+            case DUPLICATE -> throw new IllegalArgumentException("Duplicates are made in generate()");
             case MISSING_FIELD -> switch (random.nextInt(3)) {
                 case 0 -> v.withCustomerId("");
                 case 1 -> v.withCountry("");

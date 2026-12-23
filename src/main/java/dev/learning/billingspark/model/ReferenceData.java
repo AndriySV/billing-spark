@@ -1,9 +1,9 @@
-package dev.learning.billingspark.generator;
+package dev.learning.billingspark.model;
 
 import java.math.BigDecimal;
 import java.util.List;
 
-/** Valid countries with their currency and tax rate. Used for invoices and for tax_rates.csv. */
+/** Valid codes, shared by the generator and the cleaning job. Countries with currency and tax rate also go to tax_rates.csv. */
 public final class ReferenceData {
 
     public record Country(String code, String currency, BigDecimal taxRate) {
@@ -16,6 +16,9 @@ public final class ReferenceData {
             new Country("GB", "GBP", new BigDecimal("0.20")),
             // Simplified: the US has no single national sales tax.
             new Country("US", "USD", new BigDecimal("0.00")));
+
+    // Simplified: a real system would use the full ISO 4217 currency list.
+    public static final List<String> CURRENCIES = COUNTRIES.stream().map(Country::currency).distinct().toList();
 
     public static final List<String> STATUSES = List.of("ISSUED", "PAID", "CANCELLED");
 

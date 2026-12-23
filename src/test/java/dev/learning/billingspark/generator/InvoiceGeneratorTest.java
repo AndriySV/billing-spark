@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.learning.billingspark.generator.InvoiceGenerator.GeneratedRow;
+import dev.learning.billingspark.model.ReferenceData;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -46,7 +47,7 @@ class InvoiceGeneratorTest {
     void duplicateRowCopiesPreviousRow() {
         List<GeneratedRow> rows = generate(42, 10_000);
         for (int i = 1; i < rows.size(); i++) {
-            if (rows.get(i).defect() == Defect.DUPLICATE_ID) {
+            if (rows.get(i).defect() == Defect.DUPLICATE) {
                 assertEquals(rows.get(i - 1).invoice(), rows.get(i).invoice());
             }
         }

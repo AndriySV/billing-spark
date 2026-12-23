@@ -17,11 +17,16 @@ Use JDK 21: `export JAVA_HOME=$(/usr/libexec/java_home -v 21)` (the default `jav
 - Maven settings file: `/Users/asvyryd/IdeaProjects/settings.xml` (outside this repo). Pass it with `-s` on every `mvn` command below, e.g. `mvn -s /Users/asvyryd/IdeaProjects/settings.xml clean verify`.
 - Build and test: `mvn clean verify`
 - Run smoke job: `mvn compile exec:exec` (default job; other jobs: `-Dexec.mainClass=<class>`, main args: `-Djob.args="a b c"`)
-- Generate raw data: `mvn compile exec:exec -Dexec.mainClass=dev.learning.billingspark.jobs.GenerateDataJob -Djob.args="data/raw 1000000 42"`
+- Generate raw data: `mvn compile exec:exec -Dexec.mainClass=dev.learning.billingspark.jobs.GenerateDataJob -Djob.args="data/raw 1000000 42 2026-12-22"`
+- Clean data: `mvn compile exec:exec -Dexec.mainClass=dev.learning.billingspark.jobs.CleanInvoicesJob -Djob.args="data/raw data/clean data/rejected 2026-12-22"` (use the same asOfDate as the generator)
 - Cluster build (Spark not in jar): `mvn clean package -Dspark.scope=provided`
 - `--add-opens` flags live in the file `spark-jvm.args` (Java @argfile, used by Surefire and `exec:exec`).
 - All jobs run in a separate JVM via `exec:exec`, not `exec:java`: `--add-opens` cannot be set inside Maven's own JVM, and the plugin config (`commandlineArgs`) is shared by both goals, so `exec:java` is not supported.
 - `exec:exec` prints the job's output through Maven's log, so `mvn -q` hides it.
 
 ## Layout
-Base package `dev.learning.billingspark`: `common` (SparkSessionFactory), `generator` (plain Java, no Spark: InvoiceGenerator, RawInvoice, Defect, ReferenceData), `jobs` (HelloSparkJob, GenerateDataJob), `model`.
+Base package `dev.learning.billingspark`: `common` (SparkSessionFactory), `generator` (plain Java, no Spark: InvoiceGenerator, RawInvoice, Defect), `jobs` (HelloSparkJob, GenerateDataJob, CleanInvoicesJob), `model` (InvoiceSchemas, ReferenceData, RejectReason: shared by all jobs).
+- `Defect` names match `RejectReason` names on purpose: the end-to-end test compares the counts one by one.
+
+## Spark gotchas seen here
+- Spark 4 runs in ANSI mode by default: `cast` / `to_date` on bad input throw. Use `Column.try_cast` / `functions.try_to_date` for raw data.

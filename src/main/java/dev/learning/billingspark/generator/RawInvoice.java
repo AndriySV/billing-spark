@@ -1,5 +1,7 @@
 package dev.learning.billingspark.generator;
 
+import dev.learning.billingspark.model.InvoiceSchemas;
+
 /**
  * One invoice line as it is written to the raw CSV file.
  * All fields are String on purpose: raw data can be broken, so it is not typed yet.
@@ -14,7 +16,8 @@ public record RawInvoice(
         String amountNet,
         String status) {
 
-    public static final String CSV_HEADER = "invoice_id,customer_id,country,currency,issue_date,amount_net,status";
+    // Built from the Spark schema: Spark matches CSV columns by position, so both must have the same order.
+    public static final String CSV_HEADER = String.join(",", InvoiceSchemas.RAW_INVOICE.fieldNames());
 
     /** No value contains a comma or a quote, so a simple join is a valid CSV line. */
     public String toCsvLine() {

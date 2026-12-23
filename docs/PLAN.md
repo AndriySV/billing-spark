@@ -74,6 +74,6 @@ Kubernetes, Docker image, Kafka, streaming, Spring, Delta/Iceberg, Databricks, C
 (Update this section after each step.)
 - [x] Skeleton created
 - [x] Phase 1: data generator (`GenerateDataJob` → `data/raw/invoices/`, `data/raw/tax_rates/`)
-- [ ] Phase 1: CleanInvoicesJob
+- [x] Phase 1: CleanInvoicesJob (`data/clean/invoices/`, `data/rejected/invoices/` with `reject_reason`)
 - [ ] Phase 1: MonthlyRevenueJob
 - [ ] Phase 2: Kubernetes

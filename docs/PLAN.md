@@ -76,7 +76,11 @@ Kubernetes, Docker image, Kafka, streaming, Spring, Delta/Iceberg, Databricks, C
 - [x] Phase 1: data generator (`GenerateDataJob` → `data/raw/invoices/`, `data/raw/tax_rates/`)
 - [x] Phase 1: CleanInvoicesJob (`data/clean/invoices/`, `data/rejected/invoices/` with `reject_reason`)
 - [x] Phase 1: MonthlyRevenueJob (`data/reports/monthly_revenue/`: ISSUED + PAID, tax rounded per invoice, broadcast join)
-- [ ] Phase 2: Kubernetes
+- [x] Phase 2 prep: Kubernetes lab ready (kind, 1 node, on the Linux server; kubectl + SSH tunnel from the Mac; IntelliJ connected; cluster is clean)
+- [x] Phase 2 step 1: namespace `spark` + ServiceAccount `spark-driver` + namespaced Role/RoleBinding (`k8s/spark-rbac.yaml`, applied)
+- [x] Phase 2 step 2: image `billing-spark:0.1` (`apache/spark:4.3.0-java21-scala` + jar at `/opt/spark/app/billing-spark.jar`), built on ast-lab and loaded with `kind load` on the server (`k8s/build-image.sh`)
+- [ ] Phase 2 step 3: `spark-submit` in cluster mode
+- [ ] Phase 2 step 4: volume for `data/` and `reports/`
 
 Design notes:
 - `tax_rates` is read from `data/raw/` by both CleanInvoicesJob and MonthlyRevenueJob (`ReferenceReader`). It is trusted

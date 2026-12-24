@@ -21,6 +21,8 @@ Use JDK 21: `export JAVA_HOME=$(/usr/libexec/java_home -v 21)` (the default `jav
 - Clean data: `mvn compile exec:exec -Dexec.mainClass=dev.learning.billingspark.jobs.CleanInvoicesJob -Djob.args="data/raw data/clean data/rejected 2026-12-22"` (use the same asOfDate as the generator)
 - Monthly report: `mvn compile exec:exec -Dexec.mainClass=dev.learning.billingspark.jobs.MonthlyRevenueJob` (args: `[cleanDir] [rawDir] [reportsDir]`)
 - Cluster build (Spark not in jar): `mvn clean package -Dspark.scope=provided`
+- Job image for kind: `k8s/build-image.sh [tag]` (builds the jar, builds the image on Docker context `ast-lab`, then `ssh ast-lab kind load docker-image`; the kind CLI is on the server, not the Mac). Pods must use `imagePullPolicy: IfNotPresent`: kind has no registry.
+- Cluster objects: `k8s/spark-rbac.yaml` (namespace `spark`, ServiceAccount `spark-driver`). kubectl needs the SSH tunnel running.
 - `--add-opens` flags live in the file `spark-jvm.args` (Java @argfile, used by Surefire and `exec:exec`).
 - All jobs run in a separate JVM via `exec:exec`, not `exec:java`: `--add-opens` cannot be set inside Maven's own JVM, and the plugin config (`commandlineArgs`) is shared by both goals, so `exec:java` is not supported.
 - `exec:exec` prints the job's output through Maven's log, so `mvn -q` hides it.

@@ -1,0 +1,41 @@
+# Spark on Kubernetes: namespace and permissions for the driver pod.
+# In cluster mode the driver calls the Kubernetes API itself to create and
+# delete its executor pods, so its ServiceAccount needs these rights.
+# A namespaced Role (not the cluster-wide "edit" ClusterRole from the Spark docs)
+# keeps the rights limited to the "spark" namespace.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: spark
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: spark-driver
+  namespace: spark
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: spark-driver
+  namespace: spark
+rules:
+  # pods: executors; services: headless service so executors can reach the driver;
+  # configmaps: Spark config mounted into pods; persistentvolumeclaims: on-demand volumes.
+  - apiGroups: [""]
+    resources: ["pods", "services", "configmaps", "persistentvolumeclaims"]
+    verbs: ["get", "list", "watch", "create", "delete", "deletecollection"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: spark-driver
+  namespace: spark
+subjects:
+  - kind: ServiceAccount
+    name: spark-driver
+    namespace: spark
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: spark-driver

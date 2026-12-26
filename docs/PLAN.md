@@ -88,6 +88,10 @@ Kubernetes, Docker image, Kafka, streaming, Spring, Delta/Iceberg, Databricks, C
 - [x] Phase 3 step 3.3: event log + History Server (`k8s/history-server.yaml`, Deployment + Service on the same PVC; jobs write `/data/spark-events` via `k8s/submit.sh`; UI: IntelliJ `Spark History UI` → http://localhost:18080)
 - [ ] Phase 3 step 3.4: data skew experiment (hot customer, AQE skew join vs salting)
 
+- [x] Phase 4 step 4.1: infrastructure: Kafka topic `billing.payment.v1` (3 partitions, RF 3; auto-create is off on this Kafka), Postgres table `lab.payments_per_minute` in `play_db` (`sql/lab_payments_per_minute.sql`), K8s Secret `billing-postgres`, pod template `k8s/pod-template.yaml` (hostAliases ast-lab → 172.24.0.1, used by `k8s/submit.sh`)
+- [ ] Phase 4 step 4.2: PaymentEventProducer (plain Java Kafka producer)
+- [ ] Phase 4 step 4.3: PaymentsStreamJob (Structured Streaming: Kafka → 1-minute windows → Postgres UPSERT)
+
 Design notes:
 - `tax_rates` is read from `data/raw/` by both CleanInvoicesJob and MonthlyRevenueJob (`ReferenceReader`). It is trusted
   reference data, so it is not copied to `clean/`. Later it could move to its own `data/reference/` folder.

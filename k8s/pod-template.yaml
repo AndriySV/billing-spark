@@ -1,0 +1,14 @@
+# Pod template for the Spark driver and executors (spark.kubernetes.*.podTemplateFile in k8s/submit.sh).
+# Spark builds the pods itself and only merges what is in here.
+#
+# Why: Kafka and Postgres run in Docker on the server, OUTSIDE kind. The Kafka brokers tell clients to connect to
+# "ast-lab:3909x", but pods cannot resolve that name. From inside kind the server is the gateway of the
+# Docker network "kind": 172.24.0.1 (docker network inspect kind). hostAliases adds that line to /etc/hosts.
+# The Kafka listener names come from: docker inspect kafka-broker-1 (KAFKA_ADVERTISED_LISTENERS).
+apiVersion: v1
+kind: Pod
+spec:
+  hostAliases:
+    - ip: "172.24.0.1"
+      hostnames:
+        - "ast-lab"

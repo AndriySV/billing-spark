@@ -21,6 +21,7 @@ done
 JOB_ARGS=("$@")
 
 export JAVA_HOME="$(/usr/libexec/java_home -v 21)"
+K8S_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # The driver pod has a fixed name (easy to find, port-forward, read logs), so remove the last run's pod.
 kubectl delete pod -n spark "${NAME}-driver" --ignore-not-found
@@ -28,6 +29,7 @@ kubectl delete pod -n spark "${NAME}-driver" --ignore-not-found
 # The PVC billing-data (k8s/billing-data-pvc.yaml) is mounted at /data in the driver AND the executors:
 # executors read and write the files themselves, the driver does not pass data to them.
 # The driver also writes its event log there, for the History Server (k8s/history-server.yaml).
+# The pod template lets pods reach Kafka and Postgres on the server (ast-lab -> 172.24.0.1).
 "$HOME/tools/spark-4.3.0-bin-hadoop3/bin/spark-submit" \
   --master k8s://https://localhost:33907 \
   --deploy-mode cluster \
@@ -43,6 +45,8 @@ kubectl delete pod -n spark "${NAME}-driver" --ignore-not-found
   --conf spark.kubernetes.driver.volumes.persistentVolumeClaim.data.mount.path=/data \
   --conf spark.kubernetes.executor.volumes.persistentVolumeClaim.data.options.claimName=billing-data \
   --conf spark.kubernetes.executor.volumes.persistentVolumeClaim.data.mount.path=/data \
+  --conf spark.kubernetes.driver.podTemplateFile="${K8S_DIR}/pod-template.yaml" \
+  --conf spark.kubernetes.executor.podTemplateFile="${K8S_DIR}/pod-template.yaml" \
   --conf spark.eventLog.enabled=true \
   --conf spark.eventLog.dir=file:/data/spark-events \
   ${SPARK_OPTS[@]+"${SPARK_OPTS[@]}"} \

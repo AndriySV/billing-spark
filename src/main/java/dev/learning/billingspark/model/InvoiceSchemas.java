@@ -57,6 +57,21 @@ public final class InvoiceSchemas {
             .add("amount_minor", DataTypes.LongType)
             .add("state", DataTypes.StringType);
 
+    /**
+     * One problem found by ReconcileJob: our side and the provider's side next to each other.
+     * A side is null when that side has no row (MISSING_AT_PROVIDER / MISSING_INTERNAL).
+     */
+    public static final StructType RECON_DISCREPANCY = new StructType()
+            .add("invoice_id", DataTypes.StringType)
+            .add("result", DataTypes.StringType, false)
+            .add("customer_id", DataTypes.StringType)
+            .add("currency", DataTypes.StringType)
+            .add("amount_net", MONEY)
+            .add("status", DataTypes.StringType)
+            .add("provider_currency", DataTypes.StringType)
+            .add("provider_amount_net", MONEY)
+            .add("provider_status", DataTypes.StringType);
+
     /** Tax rates are trusted reference data, so they are typed when read. */
     public static final StructType TAX_RATES = new StructType()
             .add("country", DataTypes.StringType)

@@ -20,6 +20,7 @@ Use JDK 21: `export JAVA_HOME=$(/usr/libexec/java_home -v 21)` (the default `jav
 - Generate raw data: `mvn compile exec:exec -Dexec.mainClass=dev.learning.billingspark.jobs.GenerateDataJob -Djob.args="data/raw 1000000 42 2026-12-22"`
 - Clean data: `mvn compile exec:exec -Dexec.mainClass=dev.learning.billingspark.jobs.CleanInvoicesJob -Djob.args="data/raw data/clean data/rejected 2026-12-22"` (use the same asOfDate as the generator)
 - Monthly report: `mvn compile exec:exec -Dexec.mainClass=dev.learning.billingspark.jobs.MonthlyRevenueJob` (args: `[cleanDir] [rawDir] [reportsDir]`)
+- Reconcile: `mvn compile exec:exec -Dexec.mainClass=dev.learning.billingspark.jobs.ReconcileJob` (args: `[cleanDir] [rawDir] [reconDir=data/reconciliation]`; needs clean data from the same generator run)
 - Cluster build (Spark not in jar): `mvn clean package -Dspark.scope=provided`
 - Job image for kind: `k8s/build-image.sh [tag]` (builds the jar, builds the image on Docker context `ast-lab`, then `ssh ast-lab kind load docker-image`; the kind CLI is on the server, not the Mac). Pods must use `imagePullPolicy: IfNotPresent`: kind has no registry.
 - spark-submit (Mac): on `PATH` via `~/.zshrc` (`SPARK_HOME=~/tools/spark-4.3.0-bin-hadoop3`, official Spark 4.3.0 download, outside the repo; needs JDK 21 in `JAVA_HOME`).
@@ -33,7 +34,7 @@ Use JDK 21: `export JAVA_HOME=$(/usr/libexec/java_home -v 21)` (the default `jav
 - Plan: add `-Dspark.job.explain=true` to print each job's main plan (`PlanExplainer.explainIfEnabled`, called before writes / before `cache()`).
 
 ## Layout
-Base package `dev.learning.billingspark`: `common` (SparkSessionFactory, ReferenceReader, PlanExplainer), `generator` (plain Java, no Spark: InvoiceGenerator, RawInvoice, Defect, ProviderExportGenerator, ProviderRecord, Discrepancy), `jobs` (HelloSparkJob, GenerateDataJob, CleanInvoicesJob, MonthlyRevenueJob), `model` (InvoiceSchemas, ReferenceData, RejectReason: shared by all jobs).
+Base package `dev.learning.billingspark`: `common` (SparkSessionFactory, ReferenceReader, PlanExplainer), `generator` (plain Java, no Spark: InvoiceGenerator, RawInvoice, Defect, ProviderExportGenerator, ProviderRecord, Discrepancy), `jobs` (HelloSparkJob, GenerateDataJob, CleanInvoicesJob, MonthlyRevenueJob, ReconcileJob), `model` (InvoiceSchemas, ReferenceData, RejectReason, ReconResult: shared by all jobs).
 - `Defect` names match `RejectReason` names on purpose: the end-to-end test compares the counts one by one.
 - `Discrepancy` names will match ReconcileJob's results the same way. The provider export is made only from `Defect.NONE` invoices (= exactly the rows in clean/).
 

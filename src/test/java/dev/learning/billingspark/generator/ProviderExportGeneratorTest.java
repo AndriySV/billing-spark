@@ -46,7 +46,7 @@ class ProviderExportGeneratorTest {
     void itWritesRowsThatMatchTheLabel() {
         for (Exported e : exportMany(42, 5_000)) {
             switch (e.label()) {
-                case NONE -> assertEquals(List.of(EXACT), e.records());
+                case MATCHED -> assertEquals(List.of(EXACT), e.records());
                 case MISSING_AT_PROVIDER -> assertEquals(List.of(), e.records());
                 case AMOUNT_MISMATCH -> {
                     ProviderRecord r = e.records().getFirst();

@@ -20,7 +20,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** The whole Phase 1 pipeline on small data in a temp folder: generate -> clean -> report. */
+/** The whole pipeline on small data in a temp folder: generate -> clean -> report -> reconcile. */
 class PipelineEndToEndTest {
 
     private static final LocalDate AS_OF = LocalDate.of(2026, 12, 1);
@@ -38,14 +38,16 @@ class PipelineEndToEndTest {
     }
 
     @Test
-    void generateCleanReport(@TempDir Path dir) throws Exception {
+    void generateCleanReportReconcile(@TempDir Path dir) throws Exception {
         Path raw = dir.resolve("raw");
         Path clean = dir.resolve("clean");
         Path reports = dir.resolve("reports");
 
-        Map<Defect, Long> generated = GenerateDataJob.writeRawData(raw, 20_000, 7L, AS_OF).defects();
+        GenerateDataJob.Counts generatedCounts = GenerateDataJob.writeRawData(raw, 20_000, 7L, AS_OF);
+        Map<Defect, Long> generated = generatedCounts.defects();
         Map<String, Long> rejectCounts = CleanInvoicesJob.run(spark, raw, clean, dir.resolve("rejected"), AS_OF);
         MonthlyRevenueJob.run(spark, clean, raw, reports);
+        Map<String, Long> reconCounts = ReconcileJob.run(spark, clean, raw, dir.resolve("reconciliation"));
 
         // 1. Clean: every generated defect is rejected with the same reason (Defect names = RejectReason names).
         Map<String, Long> expectedCounts = generated.entrySet().stream().collect(Collectors.toMap(
@@ -68,5 +70,10 @@ class PipelineEndToEndTest {
         assertEquals(expected.getLong(0), actual.getLong(0));
         assertEquals(expected.getDecimal(1), actual.getDecimal(1));
         assertEquals(actual.getDecimal(1).add(actual.getDecimal(2)), actual.getDecimal(3));
+
+        // 3. Reconcile: every planted discrepancy is found (Discrepancy names = ReconResult names).
+        Map<String, Long> expectedRecon = new TreeMap<>();
+        generatedCounts.discrepancies().forEach((discrepancy, count) -> expectedRecon.put(discrepancy.name(), count));
+        assertEquals(expectedRecon, reconCounts);
     }
 }

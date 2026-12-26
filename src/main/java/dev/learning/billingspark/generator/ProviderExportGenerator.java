@@ -23,8 +23,6 @@ public final class ProviderExportGenerator {
     };
     /** Largest planted amount difference, in cents. */
     private static final int MAX_AMOUNT_DIFF_MINOR = 500;
-    /** All our currencies have 2 decimal places (cents). A currency like JPY (0 places) would need a per-currency value. */
-    private static final int MINOR_UNIT_DIGITS = 2;
     /** Provider state names in a fixed order (Map.of has no fixed order), so random picks are reproducible. */
     private static final List<String> STATES =
             ReferenceData.STATUSES.stream().map(ReferenceData.PROVIDER_STATES::get).toList();
@@ -44,10 +42,10 @@ public final class ProviderExportGenerator {
                 invoice.invoiceId(),
                 invoice.customerId(),
                 invoice.currency(),
-                new BigDecimal(invoice.amountNet()).movePointRight(MINOR_UNIT_DIGITS).longValueExact(),
+                new BigDecimal(invoice.amountNet()).movePointRight(ReferenceData.MINOR_UNIT_DIGITS).longValueExact(),
                 ReferenceData.PROVIDER_STATES.get(invoice.status()));
         switch (discrepancy) {
-            case NONE -> out.accept(exact);
+            case MATCHED -> out.accept(exact);
             case MISSING_AT_PROVIDER -> {
                 // The provider never got this invoice: no row.
             }
@@ -78,7 +76,7 @@ public final class ProviderExportGenerator {
 
     private Discrepancy pickDiscrepancy() {
         int index = (int) (random.nextDouble() / DISCREPANCY_RATE);
-        return index < PER_INVOICE.length ? PER_INVOICE[index] : Discrepancy.NONE;
+        return index < PER_INVOICE.length ? PER_INVOICE[index] : Discrepancy.MATCHED;
     }
 
     /** A difference of 1..500 cents, up or down, never 0. */

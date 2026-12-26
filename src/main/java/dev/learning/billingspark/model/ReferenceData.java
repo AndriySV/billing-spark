@@ -26,6 +26,12 @@ public final class ReferenceData {
     /** Statuses that count as revenue: CANCELLED invoices are not revenue. */
     public static final List<String> REVENUE_STATUSES = List.of("ISSUED", "PAID");
 
+    /**
+     * All our currencies have 2 decimal places, so 1 unit = 100 minor units (cents). Used for the provider's
+     * amount_minor. A currency like JPY (0 places) would need this per currency.
+     */
+    public static final int MINOR_UNIT_DIGITS = 2;
+
     /** Our status -> the payment provider's state name (used by the generator and by ReconcileJob). */
     public static final Map<String, String> PROVIDER_STATES = Map.of(
             "ISSUED", "OPEN",

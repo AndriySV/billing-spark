@@ -84,7 +84,7 @@ Kubernetes, Docker image, Kafka, streaming, Spring, Delta/Iceberg, Databricks, C
 - [x] Phase 2 step 4: PVC `billing-data` (`k8s/billing-data-pvc.yaml`, local-path, RWO) mounted at `/data` in driver + executors by `k8s/submit.sh`; IntelliJ configs `GenerateDataJob/CleanInvoicesJob/MonthlyRevenueJob on kind`; all 3 jobs ran on kind, results in `/data/{raw,clean,rejected,reports}`
 
 - [x] Phase 3 step 3.1: provider export (`data/raw/provider_export/`, own format: `provider_ref`, `amount_minor` in cents, states OPEN/SETTLED/VOID) written by GenerateDataJob from valid invoices, with ~1% each of MISSING_AT_PROVIDER, MISSING_INTERNAL, AMOUNT_MISMATCH, STATUS_MISMATCH (`Discrepancy`)
-- [ ] Phase 3 step 3.2: ReconcileJob (full outer join on invoice_id → discrepancies + summary)
+- [x] Phase 3 step 3.2: ReconcileJob (`data/reconciliation/discrepancies` + `summary`): full outer SortMergeJoin on invoice_id (Exchange on both sides), results `ReconResult`; 1M rows: counts equal the planted discrepancies; image `billing-spark:0.4`, IntelliJ config `ReconcileJob on kind`
 - [ ] Phase 3 step 3.3: event log + History Server
 - [ ] Phase 3 step 3.4: data skew experiment (hot customer, AQE skew join vs salting)
 

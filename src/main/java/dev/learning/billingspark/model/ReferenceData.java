@@ -2,6 +2,7 @@ package dev.learning.billingspark.model;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 
 /** Valid codes, shared by the generator and the cleaning job. Countries with currency and tax rate also go to tax_rates.csv. */
 public final class ReferenceData {
@@ -24,6 +25,12 @@ public final class ReferenceData {
 
     /** Statuses that count as revenue: CANCELLED invoices are not revenue. */
     public static final List<String> REVENUE_STATUSES = List.of("ISSUED", "PAID");
+
+    /** Our status -> the payment provider's state name (used by the generator and by ReconcileJob). */
+    public static final Map<String, String> PROVIDER_STATES = Map.of(
+            "ISSUED", "OPEN",
+            "PAID", "SETTLED",
+            "CANCELLED", "VOID");
 
     private ReferenceData() {
     }

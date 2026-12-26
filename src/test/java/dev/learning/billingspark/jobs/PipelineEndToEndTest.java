@@ -43,8 +43,7 @@ class PipelineEndToEndTest {
         Path clean = dir.resolve("clean");
         Path reports = dir.resolve("reports");
 
-        Map<Defect, Long> generated = GenerateDataJob.writeInvoices(raw.resolve("invoices/invoices.csv"), 20_000, 7L, AS_OF);
-        GenerateDataJob.writeTaxRates(raw.resolve("tax_rates/tax_rates.csv"));
+        Map<Defect, Long> generated = GenerateDataJob.writeRawData(raw, 20_000, 7L, AS_OF).defects();
         Map<String, Long> rejectCounts = CleanInvoicesJob.run(spark, raw, clean, dir.resolve("rejected"), AS_OF);
         MonthlyRevenueJob.run(spark, clean, raw, reports);
 

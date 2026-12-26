@@ -33,8 +33,9 @@ Use JDK 21: `export JAVA_HOME=$(/usr/libexec/java_home -v 21)` (the default `jav
 - Plan: add `-Dspark.job.explain=true` to print each job's main plan (`PlanExplainer.explainIfEnabled`, called before writes / before `cache()`).
 
 ## Layout
-Base package `dev.learning.billingspark`: `common` (SparkSessionFactory, ReferenceReader, PlanExplainer), `generator` (plain Java, no Spark: InvoiceGenerator, RawInvoice, Defect), `jobs` (HelloSparkJob, GenerateDataJob, CleanInvoicesJob, MonthlyRevenueJob), `model` (InvoiceSchemas, ReferenceData, RejectReason: shared by all jobs).
+Base package `dev.learning.billingspark`: `common` (SparkSessionFactory, ReferenceReader, PlanExplainer), `generator` (plain Java, no Spark: InvoiceGenerator, RawInvoice, Defect, ProviderExportGenerator, ProviderRecord, Discrepancy), `jobs` (HelloSparkJob, GenerateDataJob, CleanInvoicesJob, MonthlyRevenueJob), `model` (InvoiceSchemas, ReferenceData, RejectReason: shared by all jobs).
 - `Defect` names match `RejectReason` names on purpose: the end-to-end test compares the counts one by one.
+- `Discrepancy` names will match ReconcileJob's results the same way. The provider export is made only from `Defect.NONE` invoices (= exactly the rows in clean/).
 
 ## Spark gotchas seen here
 - Spark 4 runs in ANSI mode by default: `cast` / `to_date` on bad input throw. Use `Column.try_cast` / `functions.try_to_date` for raw data.

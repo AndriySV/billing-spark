@@ -46,6 +46,17 @@ public final class InvoiceSchemas {
             .add("tax_amount", MONEY)
             .add("amount_gross", MONEY);
 
+    /**
+     * The payment provider's export (Phase 3). It is typed when read: it comes from a trusted system,
+     * only in its own format (amount in cents, own state names), which ReconcileJob converts to ours.
+     */
+    public static final StructType PROVIDER_EXPORT = new StructType()
+            .add("provider_ref", DataTypes.StringType)
+            .add("account_id", DataTypes.StringType)
+            .add("currency", DataTypes.StringType)
+            .add("amount_minor", DataTypes.LongType)
+            .add("state", DataTypes.StringType);
+
     /** Tax rates are trusted reference data, so they are typed when read. */
     public static final StructType TAX_RATES = new StructType()
             .add("country", DataTypes.StringType)

@@ -85,7 +85,7 @@ Kubernetes, Docker image, Kafka, streaming, Spring, Delta/Iceberg, Databricks, C
 
 - [x] Phase 3 step 3.1: provider export (`data/raw/provider_export/`, own format: `provider_ref`, `amount_minor` in cents, states OPEN/SETTLED/VOID) written by GenerateDataJob from valid invoices, with ~1% each of MISSING_AT_PROVIDER, MISSING_INTERNAL, AMOUNT_MISMATCH, STATUS_MISMATCH (`Discrepancy`)
 - [x] Phase 3 step 3.2: ReconcileJob (`data/reconciliation/discrepancies` + `summary`): full outer SortMergeJoin on invoice_id (Exchange on both sides), results `ReconResult`; 1M rows: counts equal the planted discrepancies; image `billing-spark:0.4`, IntelliJ config `ReconcileJob on kind`
-- [ ] Phase 3 step 3.3: event log + History Server
+- [x] Phase 3 step 3.3: event log + History Server (`k8s/history-server.yaml`, Deployment + Service on the same PVC; jobs write `/data/spark-events` via `k8s/submit.sh`; UI: IntelliJ `Spark History UI` → http://localhost:18080)
 - [ ] Phase 3 step 3.4: data skew experiment (hot customer, AQE skew join vs salting)
 
 Design notes:

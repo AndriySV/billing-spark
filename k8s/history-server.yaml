@@ -1,0 +1,61 @@
+# Spark History Server: the Spark UI for FINISHED jobs. Every job writes an event log to /data/spark-events
+# (spark.eventLog.* in k8s/submit.sh); this server reads those files and rebuilds the UI from them.
+# A Deployment (not a bare Pod): Kubernetes restarts it if it stops, so the UI is always there.
+# Open it from the Mac: kubectl port-forward -n spark svc/spark-history 18080:18080 (IntelliJ: "Spark History UI"),
+# then http://localhost:18080. Only runs made after this was set up appear.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spark-history
+  namespace: spark
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: spark-history
+  template:
+    metadata:
+      labels:
+        app: spark-history
+    spec:
+      # Spark fails at start if spark.eventLog.dir does not exist, so create it before anything runs.
+      initContainers:
+        - name: create-event-dir
+          image: apache/spark:4.3.0-java21-scala
+          imagePullPolicy: IfNotPresent
+          command: ["mkdir", "-p", "/data/spark-events"]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      containers:
+        - name: history-server
+          # The official image: the History Server is part of Spark and does not need our jar,
+          # so a new job image never means a new History Server.
+          image: apache/spark:4.3.0-java21-scala
+          imagePullPolicy: IfNotPresent
+          command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.history.HistoryServer"]
+          env:
+            - name: SPARK_HISTORY_OPTS
+              value: "-Dspark.history.fs.logDirectory=file:/data/spark-events"
+          ports:
+            - containerPort: 18080
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      # ReadWriteOnce = one NODE, not one pod: the jobs and this server share the claim on our single kind node.
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: billing-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: spark-history
+  namespace: spark
+spec:
+  selector:
+    app: spark-history
+  ports:
+    - port: 18080
+      targetPort: 18080

@@ -1,0 +1,24 @@
+# A helper pod to look at the shared volume (/data) when no job is running.
+# It only sleeps for 1 hour; open a shell in it (IntelliJ: Pod -> data-browser -> Open Shell, or
+# kubectl exec -n spark -it data-browser -- bash). Deleting it does not delete the data: the data lives in the PVC.
+# A finished pod cannot be restarted: delete it and apply this file again (IntelliJ config "Data browser on kind").
+apiVersion: v1
+kind: Pod
+metadata:
+  name: data-browser
+  namespace: spark
+spec:
+  restartPolicy: Never
+  containers:
+    - name: data-browser
+      # Our job image is already on the kind node (no download), and it has a shell and ls.
+      image: billing-spark:0.4
+      imagePullPolicy: IfNotPresent
+      command: ["sleep", "3600"]
+      volumeMounts:
+        - name: data
+          mountPath: /data
+  volumes:
+    - name: data
+      persistentVolumeClaim:
+        claimName: billing-data

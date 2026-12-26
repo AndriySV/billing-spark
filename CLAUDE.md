@@ -26,6 +26,7 @@ Use JDK 21: `export JAVA_HOME=$(/usr/libexec/java_home -v 21)` (the default `jav
 - spark-submit (Mac): on `PATH` via `~/.zshrc` (`SPARK_HOME=~/tools/spark-4.3.0-bin-hadoop3`, official Spark 4.3.0 download, outside the repo; needs JDK 21 in `JAVA_HOME`).
 - Run a job on kind: `k8s/submit.sh <name> <main class> [--conf ...] [-- job args]`, paths under `/data` (PVC `billing-data`, `k8s/billing-data-pvc.yaml`) (spark-submit in cluster mode; image tag from `IMAGE_TAG`, default in the script; driver pod is `<name>-driver`). Output: `kubectl logs -n spark <name>-driver`. IntelliJ Shell Script configs must run a script file: the inline "Script text" field is one line only.
 - Never hard-code `.master(...)` in jobs: a master set in code wins over spark-submit. Use `SparkSessionFactory.create`.
+- Look at /data: `k8s/data-browser.yaml` (helper pod, sleeps 1 h; IntelliJ config `Data browser on kind` recreates it), then IntelliJ Pod → Open Shell.
 - Cluster objects: `k8s/spark-rbac.yaml` (namespace `spark`, ServiceAccount `spark-driver`). kubectl needs the SSH tunnel running.
 - `--add-opens` flags live in the file `spark-jvm.args` (Java @argfile, used by Surefire and `exec:exec`).
 - All jobs run in a separate JVM via `exec:exec`, not `exec:java`: `--add-opens` cannot be set inside Maven's own JVM, and the plugin config (`commandlineArgs`) is shared by both goals, so `exec:java` is not supported.

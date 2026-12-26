@@ -1,0 +1,16 @@
+# Shared storage for the pipeline (raw/, clean/, rejected/, reports/). Pods cannot see files on the Mac,
+# so the driver and executor pods all mount this claim at /data (see k8s/submit.sh).
+# ReadWriteOnce = one node may mount it; that is enough because all our pods run on the single kind node.
+# The "standard" class is kind's local-path provisioner: a folder on the node's disk. Its reclaim policy
+# is Delete, so deleting this claim deletes the data too.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: billing-data
+  namespace: spark
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: standard
+  resources:
+    requests:
+      storage: 5Gi

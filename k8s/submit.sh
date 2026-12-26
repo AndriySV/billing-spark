@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Runs one job on the kind cluster with spark-submit (cluster mode: the driver runs in a pod).
-# Usage: k8s/submit.sh <name> <main class> [more spark-submit options, e.g. --conf spark.ui.wait=30]
+# Usage: k8s/submit.sh <name> <main class> [spark-submit options] [-- job args]
+#   e.g. k8s/submit.sh clean-invoices dev.learning.billingspark.jobs.CleanInvoicesJob \
+#          --conf spark.ui.wait=30 -- /data/raw /data/clean /data/rejected 2026-12-26
 # Needs the SSH tunnel to the API server (localhost:33907). Image tag: IMAGE_TAG (default below).
 set -euo pipefail
 
@@ -9,11 +11,22 @@ MAIN_CLASS="$2"
 shift 2
 IMAGE_TAG="${IMAGE_TAG:-0.3}"
 
+# Split the rest at "--": before it are spark-submit options, after it are the job's main() args.
+SPARK_OPTS=()
+while [[ $# -gt 0 && "$1" != "--" ]]; do
+  SPARK_OPTS+=("$1")
+  shift
+done
+[[ $# -gt 0 ]] && shift
+JOB_ARGS=("$@")
+
 export JAVA_HOME="$(/usr/libexec/java_home -v 21)"
 
 # The driver pod has a fixed name (easy to find, port-forward, read logs), so remove the last run's pod.
 kubectl delete pod -n spark "${NAME}-driver" --ignore-not-found
 
+# The PVC billing-data (k8s/billing-data-pvc.yaml) is mounted at /data in the driver AND the executors:
+# executors read and write the files themselves, the driver does not pass data to them.
 "$HOME/tools/spark-4.3.0-bin-hadoop3/bin/spark-submit" \
   --master k8s://https://localhost:33907 \
   --deploy-mode cluster \
@@ -25,5 +38,10 @@ kubectl delete pod -n spark "${NAME}-driver" --ignore-not-found
   --conf spark.kubernetes.container.image.pullPolicy=IfNotPresent \
   --conf spark.kubernetes.driver.pod.name="${NAME}-driver" \
   --conf spark.executor.instances=2 \
-  "$@" \
-  local:///opt/spark/app/billing-spark.jar
+  --conf spark.kubernetes.driver.volumes.persistentVolumeClaim.data.options.claimName=billing-data \
+  --conf spark.kubernetes.driver.volumes.persistentVolumeClaim.data.mount.path=/data \
+  --conf spark.kubernetes.executor.volumes.persistentVolumeClaim.data.options.claimName=billing-data \
+  --conf spark.kubernetes.executor.volumes.persistentVolumeClaim.data.mount.path=/data \
+  ${SPARK_OPTS[@]+"${SPARK_OPTS[@]}"} \
+  local:///opt/spark/app/billing-spark.jar \
+  ${JOB_ARGS[@]+"${JOB_ARGS[@]}"}

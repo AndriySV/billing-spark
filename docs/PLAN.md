@@ -80,8 +80,8 @@ Kubernetes, Docker image, Kafka, streaming, Spring, Delta/Iceberg, Databricks, C
 - [x] Phase 2 step 1: namespace `spark` + ServiceAccount `spark-driver` + namespaced Role/RoleBinding (`k8s/spark-rbac.yaml`, applied)
 - [x] Phase 2 step 2: image `billing-spark:0.1` (`apache/spark:4.3.0-java21-scala` + jar at `/opt/spark/app/billing-spark.jar`), built on ast-lab and loaded with `kind load` on the server (`k8s/build-image.sh`)
 - [x] Phase 2 step 3a: `spark-submit` in cluster mode: HelloSparkJob ran on kind (1 driver + 2 executor pods, image `billing-spark:0.2`). `SparkSessionFactory.create` sets `local[*]` only when spark-submit gave no master
-- [ ] Phase 2 step 3b: the data jobs on the cluster (need step 4 first: pods cannot see Mac files)
-- [ ] Phase 2 step 4: volume for `data/` and `reports/`
+- [x] Phase 2 step 3b: the data jobs on the cluster (with the step 4 volume)
+- [x] Phase 2 step 4: PVC `billing-data` (`k8s/billing-data-pvc.yaml`, local-path, RWO) mounted at `/data` in driver + executors by `k8s/submit.sh`; IntelliJ configs `GenerateDataJob/CleanInvoicesJob/MonthlyRevenueJob on kind`; all 3 jobs ran on kind, results in `/data/{raw,clean,rejected,reports}`
 
 Design notes:
 - `tax_rates` is read from `data/raw/` by both CleanInvoicesJob and MonthlyRevenueJob (`ReferenceReader`). It is trusted

@@ -80,6 +80,27 @@ Two parts: **1. prepare the image** (nothing runs) and **2. run the job** (spark
                                driver pod stays "Completed" → read it: kubectl logs
 ```
 
+## Part 3: data (a shared volume)
+
+```
+                        kind node
+ ┌─────────────────────────────────────────────────────┐
+ │  driver pod        executor 1        executor 2     │
+ │     │ /data            │ /data           │ /data    │  same volume mounted in each pod
+ │     └──────────────────┼─────────────────┘          │
+ │                 ┌──────▼───────┐                    │
+ │                 │ PVC          │ raw/  clean/       │  lives longer than any pod
+ │                 │ billing-data │ rejected/ reports/ │
+ │                 └──────────────┘                    │
+ └─────────────────────────────────────────────────────┘
+ PVC = PersistentVolumeClaim: "give me 5 GB". Kubernetes finds the real disk (a PV).
+ Executors read and write /data THEMSELVES. The driver sends tasks, not data.
+
+ run order:  GenerateDataJob  →  CleanInvoicesJob  →  MonthlyRevenueJob
+             (plain Java,        (Spark: driver +     (Spark: driver +
+              driver pod only)    2 executors)         2 executors)
+```
+
 ## Who does what
 
 ```

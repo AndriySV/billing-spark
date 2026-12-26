@@ -53,7 +53,7 @@ public final class CleanInvoicesJob {
         Path rejectedDir = Path.of(args.length > 2 ? args[2] : "data/rejected");
         LocalDate asOfDate = args.length > 3 ? LocalDate.parse(args[3]) : LocalDate.now();
 
-        SparkSession spark = SparkSessionFactory.local("clean-invoices");
+        SparkSession spark = SparkSessionFactory.create("clean-invoices");
         try {
             run(spark, rawDir, cleanDir, rejectedDir, asOfDate);
         } finally {

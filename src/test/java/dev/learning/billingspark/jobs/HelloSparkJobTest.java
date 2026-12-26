@@ -17,7 +17,7 @@ class HelloSparkJobTest {
 
     @BeforeAll
     static void startSpark() {
-        spark = SparkSessionFactory.local("hello-spark-test");
+        spark = SparkSessionFactory.create("hello-spark-test");
     }
 
     @AfterAll

@@ -21,7 +21,7 @@ class MonthlyRevenueJobTest {
 
     @BeforeAll
     static void startSpark() {
-        spark = SparkSessionFactory.local("monthly-revenue-test");
+        spark = SparkSessionFactory.create("monthly-revenue-test");
     }
 
     @AfterAll

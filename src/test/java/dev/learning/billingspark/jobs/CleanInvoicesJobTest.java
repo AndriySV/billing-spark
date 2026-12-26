@@ -25,7 +25,7 @@ class CleanInvoicesJobTest {
 
     @BeforeAll
     static void startSpark() {
-        spark = SparkSessionFactory.local("clean-invoices-test");
+        spark = SparkSessionFactory.create("clean-invoices-test");
     }
 
     @AfterAll

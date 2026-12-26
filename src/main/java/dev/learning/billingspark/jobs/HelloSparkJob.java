@@ -25,7 +25,7 @@ public final class HelloSparkJob {
             .add("amount_net", DataTypes.createDecimalType(18, 2), false);
 
     public static void main(String[] args) {
-        SparkSession spark = SparkSessionFactory.local("hello-spark");
+        SparkSession spark = SparkSessionFactory.create("hello-spark");
         try {
             Dataset<Row> result = revenueByCountry(sampleInvoices(spark));
             PlanExplainer.explainIfEnabled("hello-spark: revenue by country", result);

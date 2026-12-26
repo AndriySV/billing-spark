@@ -29,7 +29,7 @@ class PipelineEndToEndTest {
 
     @BeforeAll
     static void startSpark() {
-        spark = SparkSessionFactory.local("pipeline-e2e-test");
+        spark = SparkSessionFactory.create("pipeline-e2e-test");
     }
 
     @AfterAll

@@ -35,7 +35,7 @@ public final class MonthlyRevenueJob {
         Path rawDir = Path.of(args.length > 1 ? args[1] : "data/raw");
         Path reportsDir = Path.of(args.length > 2 ? args[2] : "data/reports");
 
-        SparkSession spark = SparkSessionFactory.local("monthly-revenue");
+        SparkSession spark = SparkSessionFactory.create("monthly-revenue");
         try {
             run(spark, cleanDir, rawDir, reportsDir);
         } finally {

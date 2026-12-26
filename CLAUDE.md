@@ -22,11 +22,14 @@ Use JDK 21: `export JAVA_HOME=$(/usr/libexec/java_home -v 21)` (the default `jav
 - Monthly report: `mvn compile exec:exec -Dexec.mainClass=dev.learning.billingspark.jobs.MonthlyRevenueJob` (args: `[cleanDir] [rawDir] [reportsDir]`)
 - Cluster build (Spark not in jar): `mvn clean package -Dspark.scope=provided`
 - Job image for kind: `k8s/build-image.sh [tag]` (builds the jar, builds the image on Docker context `ast-lab`, then `ssh ast-lab kind load docker-image`; the kind CLI is on the server, not the Mac). Pods must use `imagePullPolicy: IfNotPresent`: kind has no registry.
+- spark-submit (Mac): on `PATH` via `~/.zshrc` (`SPARK_HOME=~/tools/spark-4.3.0-bin-hadoop3`, official Spark 4.3.0 download, outside the repo; needs JDK 21 in `JAVA_HOME`).
+- Run a job on kind: `k8s/submit.sh <name> <main class> [--conf ...]` (spark-submit in cluster mode; image tag from `IMAGE_TAG`, default in the script; driver pod is `<name>-driver`). Output: `kubectl logs -n spark <name>-driver`. IntelliJ Shell Script configs must run a script file: the inline "Script text" field is one line only.
+- Never hard-code `.master(...)` in jobs: a master set in code wins over spark-submit. Use `SparkSessionFactory.create`.
 - Cluster objects: `k8s/spark-rbac.yaml` (namespace `spark`, ServiceAccount `spark-driver`). kubectl needs the SSH tunnel running.
 - `--add-opens` flags live in the file `spark-jvm.args` (Java @argfile, used by Surefire and `exec:exec`).
 - All jobs run in a separate JVM via `exec:exec`, not `exec:java`: `--add-opens` cannot be set inside Maven's own JVM, and the plugin config (`commandlineArgs`) is shared by both goals, so `exec:java` is not supported.
 - `exec:exec` prints the job's output through Maven's log, so `mvn -q` hides it.
-- Spark UI: add `-Dspark.ui.wait=120` to keep a finished job alive (handled in `SparkSessionFactory.stop`; the pom passes it to the job JVM). Jobs must call `SparkSessionFactory.stop(spark)`, not `spark.stop()`.
+- Spark UI: add `-Dspark.ui.wait=120` (cluster: `--conf spark.ui.wait=30`, also keeps the executor pods alive; IntelliJ config `HelloSparkJob on kind`) to keep a finished job alive (handled in `SparkSessionFactory.stop`; the pom passes it to the job JVM). Jobs must call `SparkSessionFactory.stop(spark)`, not `spark.stop()`.
 - Plan: add `-Dspark.job.explain=true` to print each job's main plan (`PlanExplainer.explainIfEnabled`, called before writes / before `cache()`).
 
 ## Layout

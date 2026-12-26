@@ -9,7 +9,7 @@ set -euo pipefail
 NAME="$1"
 MAIN_CLASS="$2"
 shift 2
-IMAGE_TAG="${IMAGE_TAG:-0.5}"
+IMAGE_TAG="${IMAGE_TAG:-0.6}"
 
 # Split the rest at "--": before it are spark-submit options, after it are the job's main() args.
 SPARK_OPTS=()

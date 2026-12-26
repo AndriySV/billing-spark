@@ -72,6 +72,25 @@ public final class InvoiceSchemas {
             .add("provider_amount_net", MONEY)
             .add("provider_status", DataTypes.StringType);
 
+    /**
+     * One payment event in Kafka (JSON, written by generator.PaymentEvent.toJson; Phase 4). All String, like RAW_INVOICE:
+     * PaymentsStreamJob types the values itself with try_cast (amount is a JSON string, paid_at is ISO-8601 text).
+     */
+    public static final StructType PAYMENT_EVENT = new StructType()
+            .add("event_id", DataTypes.StringType)
+            .add("invoice_id", DataTypes.StringType)
+            .add("currency", DataTypes.StringType)
+            .add("amount", DataTypes.StringType)
+            .add("paid_at", DataTypes.StringType);
+
+    /** Payments per 1-minute window and currency (output of PaymentsStreamJob, table lab.payments_per_minute). */
+    public static final StructType PAYMENTS_PER_MINUTE = new StructType()
+            .add("window_start", DataTypes.TimestampType)
+            .add("window_end", DataTypes.TimestampType)
+            .add("currency", DataTypes.StringType)
+            .add("payment_count", DataTypes.LongType, false)
+            .add("amount", MONEY);
+
     /** Tax rates are trusted reference data, so they are typed when read. */
     public static final StructType TAX_RATES = new StructType()
             .add("country", DataTypes.StringType)

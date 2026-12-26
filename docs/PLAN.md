@@ -90,7 +90,7 @@ Kubernetes, Docker image, Kafka, streaming, Spring, Delta/Iceberg, Databricks, C
 
 - [x] Phase 4 step 4.1: infrastructure: Kafka topic `billing.payment.v1` (3 partitions, RF 3; auto-create is off on this Kafka), Postgres table `lab.payments_per_minute` in `play_db` (`sql/lab_payments_per_minute.sql`), K8s Secret `billing-postgres`, pod template `k8s/pod-template.yaml` (hostAliases ast-lab → 172.24.0.1, used by `k8s/submit.sh`)
 - [x] Phase 4 step 4.2: PaymentEventProducer (plain Java, kafka-clients 3.9.2 = Spark's version): JSON events keyed by invoice_id, ~5% late by 30 s..3 min; IntelliJ `PaymentEventProducer on kind` (50/s for 15 min); image `billing-spark:0.5`
-- [ ] Phase 4 step 4.3: PaymentsStreamJob (Structured Streaming: Kafka → 1-minute windows → Postgres UPSERT)
+- [x] Phase 4 step 4.3: PaymentsStreamJob (Structured Streaming: Kafka → `from_json` + `try_cast` → watermark 2 min → 1-minute windows per currency → append mode, 10 s trigger → `foreachBatch` JDBC UPSERT into `lab.payments_per_minute`; checkpoint `/data/checkpoints/payments`). On kind: windows written ~3 min after start (window + watermark); stop + start resumed from the checkpoint and wrote the windows that were still open. IntelliJ `PaymentsStreamJob on kind` / `Stop PaymentsStreamJob on kind`; image `billing-spark:0.6`
 
 Design notes:
 - `tax_rates` is read from `data/raw/` by both CleanInvoicesJob and MonthlyRevenueJob (`ReferenceReader`). It is trusted

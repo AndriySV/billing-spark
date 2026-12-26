@@ -1,5 +1,6 @@
 package dev.learning.billingspark.jobs;
 
+import dev.learning.billingspark.common.LabEndpoints;
 import dev.learning.billingspark.generator.PaymentEvent;
 import dev.learning.billingspark.generator.PaymentEventGenerator;
 import java.time.Duration;
@@ -26,8 +27,8 @@ public final class PaymentEventProducer {
     private static final int LOG_EVERY_SECONDS = 10;
 
     public static void main(String[] args) throws InterruptedException {
-        String bootstrapServers = args.length > 0 ? args[0] : "ast-lab:39092,ast-lab:39094,ast-lab:39096";
-        String topic = args.length > 1 ? args[1] : "billing.payment.v1";
+        String bootstrapServers = args.length > 0 ? args[0] : LabEndpoints.KAFKA_BOOTSTRAP_SERVERS;
+        String topic = args.length > 1 ? args[1] : LabEndpoints.PAYMENT_TOPIC;
         int eventsPerSecond = args.length > 2 ? Integer.parseInt(args[2]) : 50;
         long durationSeconds = args.length > 3 ? Long.parseLong(args[3]) : 900;
         long seed = args.length > 4 ? Long.parseLong(args[4]) : 42L;

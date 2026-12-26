@@ -25,6 +25,7 @@
     <kafka.version>3.9.2</kafka.version>
     <!-- Spark 4.3.0's version (spark-parent pom: slf4j.version). -->
     <slf4j.version>2.0.17</slf4j.version>
+    <postgresql.version>42.7.15</postgresql.version>
     <junit.version>5.12.2</junit.version>
 
     <!-- Default job for exec:exec. Override: -Dexec.mainClass=... -->
@@ -79,6 +80,51 @@
           <artifactId>snappy-java</artifactId>
         </exclusion>
       </exclusions>
+    </dependency>
+
+    <!-- Phase 4: the Kafka source of Structured Streaming (PaymentsStreamJob). Same version as Spark.
+         Not "provided": the Spark image does not contain it (it is an optional Spark module), so it goes into our fat jar.
+         Its own kafka-clients is the same version as ours (see kafka.version), so Maven keeps only one copy. -->
+    <dependency>
+      <groupId>org.apache.spark</groupId>
+      <artifactId>spark-sql-kafka-0-10_${scala.binary.version}</artifactId>
+      <version>${spark.version}</version>
+      <!-- It lists parts of Spark's own runtime as compile dependencies. Maven then changes their scope from
+           "provided" (through spark-sql) to "compile", and the fat jar grew from 9 MB to 68 MB with Hadoop and Scala.
+           The Spark image has all of them; for local runs spark-sql still brings them. -->
+      <exclusions>
+        <exclusion>
+          <groupId>org.apache.hadoop</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>org.scala-lang</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>org.scala-lang.modules</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>org.apache.spark</groupId>
+          <artifactId>spark-tags_${scala.binary.version}</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>org.xerial.snappy</groupId>
+          <artifactId>snappy-java</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>com.google.code.findbugs</groupId>
+          <artifactId>jsr305</artifactId>
+        </exclusion>
+      </exclusions>
+    </dependency>
+
+    <!-- Phase 4: JDBC driver for the UPSERT into Postgres (PaymentsStreamJob). Not in the Spark image either. -->
+    <dependency>
+      <groupId>org.postgresql</groupId>
+      <artifactId>postgresql</artifactId>
+      <version>${postgresql.version}</version>
     </dependency>
 
     <dependency>

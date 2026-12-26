@@ -86,7 +86,7 @@ Kubernetes, Docker image, Kafka, streaming, Spring, Delta/Iceberg, Databricks, C
 - [x] Phase 3 step 3.1: provider export (`data/raw/provider_export/`, own format: `provider_ref`, `amount_minor` in cents, states OPEN/SETTLED/VOID) written by GenerateDataJob from valid invoices, with ~1% each of MISSING_AT_PROVIDER, MISSING_INTERNAL, AMOUNT_MISMATCH, STATUS_MISMATCH (`Discrepancy`)
 - [x] Phase 3 step 3.2: ReconcileJob (`data/reconciliation/discrepancies` + `summary`): full outer SortMergeJoin on invoice_id (Exchange on both sides), results `ReconResult`; 1M rows: counts equal the planted discrepancies; image `billing-spark:0.4`, IntelliJ config `ReconcileJob on kind`
 - [x] Phase 3 step 3.3: event log + History Server (`k8s/history-server.yaml`, Deployment + Service on the same PVC; jobs write `/data/spark-events` via `k8s/submit.sh`; UI: IntelliJ `Spark History UI` → http://localhost:18080)
-- [ ] Phase 3 step 3.4: data skew experiment (hot customer, AQE skew join vs salting)
+- [~] Phase 3 step 3.4: data skew experiment (hot customer, AQE skew join vs salting): skipped on purpose (big picture understood; can be done later)
 
 - [x] Phase 4 step 4.1: infrastructure: Kafka topic `billing.payment.v1` (3 partitions, RF 3; auto-create is off on this Kafka), Postgres table `lab.payments_per_minute` in `play_db` (`sql/lab_payments_per_minute.sql`), K8s Secret `billing-postgres`, pod template `k8s/pod-template.yaml` (hostAliases ast-lab → 172.24.0.1, used by `k8s/submit.sh`)
 - [x] Phase 4 step 4.2: PaymentEventProducer (plain Java, kafka-clients 3.9.2 = Spark's version): JSON events keyed by invoice_id, ~5% late by 30 s..3 min; IntelliJ `PaymentEventProducer on kind` (50/s for 15 min); image `billing-spark:0.5`

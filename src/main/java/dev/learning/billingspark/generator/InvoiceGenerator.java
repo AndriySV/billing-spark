@@ -65,13 +65,12 @@ public final class InvoiceGenerator {
     private RawInvoice validInvoice(int n, Random random) {
         ReferenceData.Country country = pick(ReferenceData.COUNTRIES, random);
         return new RawInvoice(
-                "INV-%08d".formatted(n),
+                invoiceId(n),
                 randomCustomerId(random),
                 country.code(),
                 country.currency(),
                 asOfDate.minusDays(random.nextInt(730)).toString(),
-                // BigDecimal with scale 2 (cents -> 1.00..5000.00), never double.
-                BigDecimal.valueOf(randomAmountMinor(random), 2).toPlainString(),
+                randomAmount(random),
                 pick(ReferenceData.STATUSES, random));
     }
 
@@ -96,7 +95,11 @@ public final class InvoiceGenerator {
         };
     }
 
-    // Shared with ProviderExportGenerator, so its unknown rows look like real invoices.
+    // Shared with ProviderExportGenerator and PaymentEventGenerator, so their rows look like (and join to) real invoices.
+
+    static String invoiceId(int n) {
+        return "INV-%08d".formatted(n);
+    }
 
     static String randomCustomerId(Random random) {
         return "CUST-%04d".formatted(random.nextInt(1, 2001));
@@ -105,6 +108,11 @@ public final class InvoiceGenerator {
     /** 100..500000 cents = 1.00..5000.00. */
     static int randomAmountMinor(Random random) {
         return random.nextInt(100, 500_001);
+    }
+
+    /** Same range as randomAmountMinor, as text with 2 decimals. BigDecimal with scale 2, never double. */
+    static String randomAmount(Random random) {
+        return BigDecimal.valueOf(randomAmountMinor(random), 2).toPlainString();
     }
 
     static <T> T pick(List<T> values, Random random) {

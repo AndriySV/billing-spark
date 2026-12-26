@@ -20,6 +20,11 @@
          provided = the cluster already has Spark, so our jar must not contain it (Phase 2). -->
     <spark.scope>compile</spark.scope>
 
+    <!-- The same version that spark-sql-kafka-0-10 4.3.0 uses (spark-parent pom: kafka.version),
+         so the fat jar never has two kafka-clients versions. -->
+    <kafka.version>3.9.2</kafka.version>
+    <!-- Spark 4.3.0's version (spark-parent pom: slf4j.version). -->
+    <slf4j.version>2.0.17</slf4j.version>
     <junit.version>5.12.2</junit.version>
 
     <!-- Default job for exec:exec. Override: -Dexec.mainClass=... -->
@@ -38,6 +43,42 @@
       <artifactId>spark-sql_${scala.binary.version}</artifactId>
       <version>${spark.version}</version>
       <scope>${spark.scope}</scope>
+    </dependency>
+
+    <!-- Our code logs with SLF4J, so we declare it ourselves instead of getting it through Spark.
+         Needed since kafka-clients came in: it asks for slf4j-api 1.7.36 (runtime), and Maven takes the nearest
+         declaration, so without this line the cluster build lost slf4j from the compile classpath.
+         Same scope as Spark: the Spark image already has it. -->
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-api</artifactId>
+      <version>${slf4j.version}</version>
+      <scope>${spark.scope}</scope>
+    </dependency>
+
+    <!-- Phase 4: plain Java producer for the payment events (PaymentEventProducer). Not "provided":
+         the Spark image does not contain it, so it goes into our fat jar. -->
+    <dependency>
+      <groupId>org.apache.kafka</groupId>
+      <artifactId>kafka-clients</artifactId>
+      <version>${kafka.version}</version>
+      <!-- Compression libraries: Spark already has them (in the image, and through spark-sql for local runs).
+           A second copy in our fat jar would only add ~15 MB and a risk of two versions on one classpath. -->
+      <exclusions>
+        <exclusion>
+          <groupId>com.github.luben</groupId>
+          <artifactId>zstd-jni</artifactId>
+        </exclusion>
+        <!-- org.lz4:lz4-java is relocated to at.yawk.lz4 on Maven Central (the name Spark uses), so exclude that name. -->
+        <exclusion>
+          <groupId>at.yawk.lz4</groupId>
+          <artifactId>lz4-java</artifactId>
+        </exclusion>
+        <exclusion>
+          <groupId>org.xerial.snappy</groupId>
+          <artifactId>snappy-java</artifactId>
+        </exclusion>
+      </exclusions>
     </dependency>
 
     <dependency>

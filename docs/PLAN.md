@@ -98,8 +98,8 @@ Kubernetes, Docker image, Kafka, streaming, Spring, Delta/Iceberg, Databricks, C
 - [x] Phase 5 step 5.2: hello DAG (`airflow/dags/hello_dag.py`) baked into image `billing-airflow:0.1` (`airflow/Dockerfile`), set in `k8s/airflow-values.yaml`; ran green from the UI
 - [x] Phase 5 step 5.3: practice DAG (`airflow/dags/practice_dag.py`, image `billing-airflow:0.3`): retries, fix through an Airflow Variable (`practice_ok`), clear a failed task, cron schedule with `catchup=False`, run date `{{ ds }}` / `{{ ts }}`; switched off afterwards
 - [x] Phase 5 step 5.4: Role/RoleBinding in namespace `spark` for ServiceAccount `airflow/airflow-scheduler` (`k8s/airflow-rbac.yaml`, applied); test DAG `pod_test` started a pod in `spark` and read its log (image `billing-airflow:0.4`)
-- [ ] Phase 5 step 5.5: `HelloSparkJob` from a DAG (`KubernetesPodOperator` runs `spark-submit`)
-- [ ] Phase 5 step 5.6: pipeline DAG `generate → clean → [revenue, reconcile]`, one date passed to the jobs, only one DAG run at a time (all runs share the `/data` folders)
+- [~] Phase 5 step 5.5: `HelloSparkJob` from a DAG ran green (`airflow/dags/hello_spark_dag.py`: `KubernetesPodOperator` launcher runs `spark-submit`). `spark-driver` needed two more rights to submit from inside the cluster (`k8s/spark-rbac.yaml`). The test that a failed driver turns the task red was skipped on purpose: still unverified
+- [x] Phase 5 step 5.6: `billing_pipeline` DAG (`airflow/dags/billing_pipeline_dag.py`, image `billing-airflow:0.6`): `generate → clean → [revenue, reconcile]`, `{{ ds }}` as asOfDate, `max_active_runs=1`, manual start (`schedule=None`). All four green; CleanInvoices and Reconcile counts and the report row count equal the manual runs
 - [ ] Phase 5 step 5.7 (optional): `KubernetesExecutor`, `SparkKubernetesOperator` or Git-Sync
 - The streaming job stays outside Airflow (it never finishes). `k8s/submit.sh` stays for manual runs.
 

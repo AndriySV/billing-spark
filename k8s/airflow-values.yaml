@@ -1,0 +1,28 @@
+# Settings for the official Airflow Helm chart (apache-airflow/airflow 1.22.0, Airflow 3.2.2).
+# Only what differs from the chart defaults. Installed by k8s/install-airflow.sh.
+
+# Tasks run inside the scheduler pod: no Redis, no worker pods. Spark still runs in its own pods.
+executor: "LocalExecutor"
+redis:
+  enabled: false
+
+# Not needed yet: the triggerer is for deferrable operators, statsd is for metrics.
+triggerer:
+  enabled: false
+statsd:
+  enabled: false
+
+# Our image: the official one plus our DAGs (airflow/Dockerfile). Loaded with "kind load".
+images:
+  airflow:
+    repository: billing-airflow
+    tag: "0.3"
+
+# Fixed keys from Kubernetes Secrets (created by the install script, never in git).
+# Without them the chart makes new random keys on upgrade.
+apiSecretKeySecretName: airflow-api-secret
+jwtSecretName: airflow-jwt
+fernetKeySecretName: airflow-fernet
+
+# postgresql: the chart's own database stays on. Fine for learning, not for production.
+# UI login is the chart default admin / admin: the UI is reachable only through a port-forward.

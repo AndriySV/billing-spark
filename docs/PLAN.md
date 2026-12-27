@@ -66,7 +66,7 @@ Kubernetes, Docker image, Kafka, streaming, Spring, Delta/Iceberg, Databricks, C
 
 ## How we work together
 - Step by step, not everything in one shot. Propose a plan, wait for my OK, then build.
-- **The goal is that I understand, not only that it works.** Split each plan step into small sub-steps. For each one: say what and why, show the command, explain it briefly, wait for my OK, run it, explain the result. An OK for a plan step is not an OK to run all of it at once.
+- **The goal is that I understand, not only that it works.** Split each plan step into small sub-steps. For each one: say what and why, show the command, explain it briefly, wait for my OK, run it, explain the result. An OK for a plan step is not an OK to run all of it at once. Once I say I understand a flow (or ask for less detail), run the remaining commands of the step and give a short review.
 - The project must build (`mvn clean verify`) before a step is called done.
 - Code is short, clear, and focused on learning. Comments explain why, especially where Spark differs from normal Java (lazy evaluation, actions, shuffle).
 - If unsure about a version, API, or config, check the official documentation. Do not guess.
@@ -97,7 +97,7 @@ Kubernetes, Docker image, Kafka, streaming, Spring, Delta/Iceberg, Databricks, C
 - [x] Phase 5 step 5.1: Airflow 3.2.2 on kind (official Helm chart 1.22.0, namespace `airflow`, `k8s/airflow-values.yaml`, `k8s/install-airflow.sh`, `LocalExecutor`, the chart's own Postgres: fine for learning only). IntelliJ `Airflow on kind` / `Airflow UI` → http://localhost:18088
 - [x] Phase 5 step 5.2: hello DAG (`airflow/dags/hello_dag.py`) baked into image `billing-airflow:0.1` (`airflow/Dockerfile`), set in `k8s/airflow-values.yaml`; ran green from the UI
 - [x] Phase 5 step 5.3: practice DAG (`airflow/dags/practice_dag.py`, image `billing-airflow:0.3`): retries, fix through an Airflow Variable (`practice_ok`), clear a failed task, cron schedule with `catchup=False`, run date `{{ ds }}` / `{{ ts }}`; switched off afterwards
-- [ ] Phase 5 step 5.4: RBAC so Airflow can start pods and read their logs in namespace `spark`
+- [x] Phase 5 step 5.4: Role/RoleBinding in namespace `spark` for ServiceAccount `airflow/airflow-scheduler` (`k8s/airflow-rbac.yaml`, applied); test DAG `pod_test` started a pod in `spark` and read its log (image `billing-airflow:0.4`)
 - [ ] Phase 5 step 5.5: `HelloSparkJob` from a DAG (`KubernetesPodOperator` runs `spark-submit`)
 - [ ] Phase 5 step 5.6: pipeline DAG `generate → clean → [revenue, reconcile]`, one date passed to the jobs, only one DAG run at a time (all runs share the `/data` folders)
 - [ ] Phase 5 step 5.7 (optional): `KubernetesExecutor`, `SparkKubernetesOperator` or Git-Sync

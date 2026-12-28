@@ -43,6 +43,8 @@ Use JDK 21: `export JAVA_HOME=$(/usr/libexec/java_home -v 21)` (the default `jav
 - Spark UI: add `-Dspark.ui.wait=120` (cluster: `--conf spark.ui.wait=30`, also keeps the executor pods alive; IntelliJ config `HelloSparkJob on kind`) to keep a finished job alive (handled in `SparkSessionFactory.stop`; the pom passes it to the job JVM). Jobs must call `SparkSessionFactory.stop(spark)`, not `spark.stop()`.
 - Plan: add `-Dspark.job.explain=true` to print each job's main plan (`PlanExplainer.explainIfEnabled`, called before writes / before `cache()`).
 
+- BigQuery: project `fin-events-lab`, dataset `billing_dw` (EU). DDL in `sql/bigquery/`, setup commands in `gcp/setup.md`. Never touch datasets `app_logs` and `fin_events` there.
+
 ## Layout
 Base package `dev.learning.billingspark`: `common` (SparkSessionFactory, ReferenceReader, PlanExplainer, LabEndpoints), `generator` (plain Java, no Spark: InvoiceGenerator, RawInvoice, Defect, ProviderExportGenerator, ProviderRecord, Discrepancy, PaymentEventGenerator, PaymentEvent), `jobs` (HelloSparkJob, GenerateDataJob, CleanInvoicesJob, MonthlyRevenueJob, ReconcileJob, PaymentEventProducer, PaymentsStreamJob), `model` (InvoiceSchemas, ReferenceData, RejectReason, ReconResult: shared by all jobs).
 - `Defect` names match `RejectReason` names on purpose: the end-to-end test compares the counts one by one.

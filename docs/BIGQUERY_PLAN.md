@@ -1,6 +1,6 @@
 # Phase 6 plan: load the billing data into BigQuery
 
-Status: plan only, nothing is implemented. Written 2026-12-27. We execute it one phase at a time,
+Status: Phase 1 done (2026-12-28), Phase 2 is next. Written 2026-12-27. We execute it one phase at a time,
 with the same rule as before: explain, show the command, wait for OK, run, explain the result.
 
 ## 0. Decisions and checked facts
@@ -17,7 +17,7 @@ The load job only reads Parquet, which Spark 4.2 can read when 4.3 wrote it.
 Re-check for a 4.3 connector before Phase 2.
 
 Other options, not chosen: run the 4.2 connector on 4.3 (unsupported), or skip the connector
-(Parquet to GCS, then BigQuery load jobs through the Java client; no practice with the connector).
+(Parquet to GCS, then BigQuery load jobs through the Java client; the connector is not used).
 
 ### Other decisions
 
@@ -96,9 +96,9 @@ so a new run shifts the date range and old partitions would remain.
 **Goal:** an empty, secured and cost-protected warehouse.
 
 **Steps**
-1. Create a separate gcloud configuration for this lab. This Mac may be logged in to a work account: check `gcloud config list` before every GCP command.
-2. Create a project, link billing, enable APIs. Billing is required: the BigQuery sandbox has no DML (overwrite needs `MERGE`) and expires tables after 60 days.
-3. Create a budget with email alerts. A budget warns, it does not stop spending.
+1. Use the existing project `fin-events-lab` and the logged-in personal account (checked 2026-12-28; billing is on). It already has datasets `app_logs` and `fin_events`: do not touch them.
+2. Enable APIs. Billing is required: the BigQuery sandbox has no DML (overwrite needs `MERGE`) and expires tables after 60 days.
+3. Budget: already exists ($10 per month for the whole billing account, alerts at 50/90/100/150%). A budget warns, it does not stop spending.
 4. Create the dataset and tables from DDL.
 5. Create the service account and grant roles.
 
@@ -109,25 +109,18 @@ so a new run shifts the date range and old partitions would remain.
 
 **GCP resources (described, not run)**
 ```bash
-gcloud config configurations create billing-lab
-gcloud auth login
-gcloud projects create <PROJECT_ID>
-gcloud config set project <PROJECT_ID>
-gcloud billing projects link <PROJECT_ID> --billing-account=<BILLING_ID>
 gcloud services enable bigquery.googleapis.com bigquerystorage.googleapis.com \
-  iam.googleapis.com iamcredentials.googleapis.com
-gcloud billing budgets create --billing-account=<BILLING_ID> \
-  --display-name=billing-lab --budget-amount=5USD --threshold-rule=percent=0.5
-bq --location=EU mk --dataset <PROJECT_ID>:billing_dw
+  iam.googleapis.com iamcredentials.googleapis.com --project=fin-events-lab
+bq --location=EU mk --dataset fin-events-lab:billing_dw
 bq query --use_legacy_sql=false < sql/bigquery/01_schema.sql
 gcloud iam service-accounts create billing-bq-loader
-gcloud projects add-iam-policy-binding <PROJECT_ID> \
-  --member=serviceAccount:billing-bq-loader@<PROJECT_ID>.iam.gserviceaccount.com \
+gcloud projects add-iam-policy-binding fin-events-lab \
+  --member=serviceAccount:billing-bq-loader@fin-events-lab.iam.gserviceaccount.com \
   --role=roles/bigquery.jobUser
 ```
 ```sql
 GRANT `roles/bigquery.dataEditor` ON SCHEMA billing_dw
-TO "serviceAccount:billing-bq-loader@<PROJECT_ID>.iam.gserviceaccount.com";
+TO "serviceAccount:billing-bq-loader@fin-events-lab.iam.gserviceaccount.com";
 ```
 
 Least privilege: `jobUser` can only be granted on the project (run jobs). `dataEditor` is only on this
@@ -137,7 +130,7 @@ dataset. No `Editor`, `Owner` or `bigquery.admin`. `readSessionUser` only if a j
 - `bq show` displays both partitioned tables with the expected partitioning and clustering.
 - The service account has exactly these two roles and no key yet.
 
-**Risks:** wrong gcloud account or project; dataset created in `US` by mistake; project id already taken.
+**Risks:** wrong gcloud account or project; dataset created in `US` by mistake.
 
 ---
 
@@ -164,10 +157,10 @@ dataset. No `Editor`, `Owner` or `bigquery.admin`. `readSessionUser` only if a j
 
 **GCP commands**
 ```bash
-gcloud iam service-accounts add-iam-policy-binding billing-bq-loader@<PROJECT_ID>.iam.gserviceaccount.com \
+gcloud iam service-accounts add-iam-policy-binding billing-bq-loader@fin-events-lab.iam.gserviceaccount.com \
   --member=user:<YOU> --role=roles/iam.serviceAccountTokenCreator
 gcloud auth application-default login \
-  --impersonate-service-account=billing-bq-loader@<PROJECT_ID>.iam.gserviceaccount.com
+  --impersonate-service-account=billing-bq-loader@fin-events-lab.iam.gserviceaccount.com
 ```
 
 **Done when**
@@ -211,7 +204,7 @@ spark.executorEnv.GOOGLE_APPLICATION_CREDENTIALS=/var/secrets/gcp/key.json
 **GCP and cluster commands**
 ```bash
 gcloud iam service-accounts keys create ~/.gcp/billing-bq-loader-key.json \
-  --iam-account=billing-bq-loader@<PROJECT_ID>.iam.gserviceaccount.com
+  --iam-account=billing-bq-loader@fin-events-lab.iam.gserviceaccount.com
 kubectl create secret generic gcp-bq-sa -n spark --from-file=key.json=$HOME/.gcp/billing-bq-loader-key.json
 rm ~/.gcp/billing-bq-loader-key.json
 ```
@@ -219,13 +212,13 @@ rm ~/.gcp/billing-bq-loader-key.json
 **Production approach:** no JSON key. On GKE use Workload Identity Federation: the Kubernetes
 ServiceAccount gets a Google identity with short-lived tokens. Outside Google Cloud, use Workload Identity
 Federation with the cluster's OIDC issuer. Not used here: our kind cluster has a private OIDC issuer and the
-setup (identity pool, provider, uploaded signing keys) would hide the BigQuery learning.
+setup (identity pool, provider, uploaded signing keys) would distract from the BigQuery work.
 
 **Done when:** driver ends `Completed`, counts match, `git status` shows no key, and other jobs' pods do not mount the Secret.
 
 **Risks**
 - Key creation blocked by the organization policy `iam.disableServiceAccountKeyCreation`.
-- Anyone who can create pods in `spark` can mount the Secret. Acceptable in a lab.
+- Anyone who can create pods in `spark` can mount the Secret. Acceptable for this setup.
 - Wrong clock on the server breaks authentication.
 - Executors run out of memory while writing.
 
@@ -334,11 +327,11 @@ No new RBAC is expected; confirm it.
 **GCP commands**
 ```bash
 gcloud services enable storage.googleapis.com
-gcloud storage buckets create gs://<PROJECT_ID>-bq-staging --location=EU \
+gcloud storage buckets create gs://fin-events-lab-bq-staging --location=EU \
   --uniform-bucket-level-access --public-access-prevention
-gcloud storage buckets update gs://<PROJECT_ID>-bq-staging --lifecycle-file=gcp/lifecycle.json
-gcloud storage buckets add-iam-policy-binding gs://<PROJECT_ID>-bq-staging \
-  --member=serviceAccount:billing-bq-loader@<PROJECT_ID>.iam.gserviceaccount.com \
+gcloud storage buckets update gs://fin-events-lab-bq-staging --lifecycle-file=gcp/lifecycle.json
+gcloud storage buckets add-iam-policy-binding gs://fin-events-lab-bq-staging \
+  --member=serviceAccount:billing-bq-loader@fin-events-lab.iam.gserviceaccount.com \
   --role=roles/storage.objectAdmin
 ```
 
@@ -381,16 +374,17 @@ gcloud storage buckets add-iam-policy-binding gs://<PROJECT_ID>-bq-staging \
    ELT vs ETL (Spark cleans = ETL part; SQL builds revenue = ELT part), idempotency, direct vs indirect,
    types for money, IAM and Workload Identity, cost control, and the limits we met.
 2. Update the README's status line (it still says Phase 1), `docs/PLAN.md` and `CLAUDE.md`.
-3. Cleanup: delete the service account key and the Secret. Optionally delete the whole project.
+3. Cleanup: delete the service account key, the Secret, the service account and dataset `billing_dw`. **Do not delete the project**: it holds other datasets.
 
 **Commands**
 ```bash
-gcloud iam service-accounts keys list --iam-account=billing-bq-loader@<PROJECT_ID>.iam.gserviceaccount.com
-gcloud iam service-accounts keys delete <KEY_ID> --iam-account=billing-bq-loader@<PROJECT_ID>.iam.gserviceaccount.com
+gcloud iam service-accounts keys list --iam-account=billing-bq-loader@fin-events-lab.iam.gserviceaccount.com
+gcloud iam service-accounts keys delete <KEY_ID> --iam-account=billing-bq-loader@fin-events-lab.iam.gserviceaccount.com
 kubectl delete secret gcp-bq-sa -n spark
-gcloud projects delete <PROJECT_ID>   # only if you are done with the lab
+gcloud iam service-accounts delete billing-bq-loader@fin-events-lab.iam.gserviceaccount.com
+bq rm -r fin-events-lab:billing_dw
 ```
 
 **Done when:** you can explain each README point without reading it, and no unused key exists.
 
-**Risks:** deleting the project also deletes all data; the DAG's BigQuery tasks fail after cleanup.
+**Risks:** removing the wrong dataset; the DAG's BigQuery tasks fail after cleanup.

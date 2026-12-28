@@ -22,12 +22,14 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Loads the cleaning job's output into BigQuery. The tables must exist (sql/bigquery/01_schema.sql).
- *   invoices            replaced completely: every pipeline run is a full snapshot
- *   rejected_invoices   only the partition of asOfDate is replaced, so earlier days stay
- *   tax_rates           replaced completely
- * Args (all optional): [cleanDir=data/clean] [rejectedDir=data/rejected] [rawDir=data/raw]
- * [dataset=fin-events-lab.billing_dw] [asOfDate=today]
+ * Loads the pipeline's output into BigQuery. The tables must exist (sql/bigquery/01_schema.sql).
+ * Two modes, because the report exists only after MonthlyRevenueJob:
+ *   clean  [cleanDir=data/clean] [rejectedDir=data/rejected] [rawDir=data/raw] [dataset] [asOfDate=today]
+ *          invoices and tax_rates are replaced completely (every run is a full snapshot); in rejected_invoices only
+ *          the partition of asOfDate is replaced, so earlier days stay
+ *   report [reportsDir=data/reports] [dataset]
+ *          spark_monthly_revenue is replaced completely
+ * dataset defaults to fin-events-lab.billing_dw.
  */
 public final class LoadToBigQueryJob {
 
@@ -40,21 +42,32 @@ public final class LoadToBigQueryJob {
             InvoiceSchemas.RAW_INVOICE.add(CleanInvoicesJob.REJECT_REASON, DataTypes.StringType);
 
     public static void main(String[] args) {
-        Path cleanDir = Path.of(args.length > 0 ? args[0] : "data/clean");
-        Path rejectedDir = Path.of(args.length > 1 ? args[1] : "data/rejected");
-        Path rawDir = Path.of(args.length > 2 ? args[2] : "data/raw");
-        String dataset = args.length > 3 ? args[3] : DEFAULT_DATASET;
-        LocalDate asOfDate = args.length > 4 ? LocalDate.parse(args[4]) : LocalDate.now();
-
+        String mode = args.length > 0 ? args[0] : "clean";
         SparkSession spark = SparkSessionFactory.create("load-to-bigquery");
         try {
-            run(spark, cleanDir, rejectedDir, rawDir, dataset, asOfDate);
+            switch (mode) {
+                case "clean" -> loadClean(spark,
+                        Path.of(args.length > 1 ? args[1] : "data/clean"),
+                        Path.of(args.length > 2 ? args[2] : "data/rejected"),
+                        Path.of(args.length > 3 ? args[3] : "data/raw"),
+                        args.length > 4 ? args[4] : DEFAULT_DATASET,
+                        args.length > 5 ? LocalDate.parse(args[5]) : LocalDate.now());
+                case "report" -> loadReport(spark,
+                        Path.of(args.length > 1 ? args[1] : "data/reports"),
+                        args.length > 2 ? args[2] : DEFAULT_DATASET);
+                default -> throw new IllegalArgumentException("Unknown mode '" + mode + "', expected clean or report");
+            }
         } finally {
             SparkSessionFactory.stop(spark);
         }
     }
 
-    private static void run(SparkSession spark, Path cleanDir, Path rejectedDir, Path rawDir, String dataset,
+    private static void loadReport(SparkSession spark, Path reportsDir, String dataset) {
+        Dataset<Row> report = readParquet(spark, reportsDir.resolve("monthly_revenue"), InvoiceSchemas.MONTHLY_REVENUE);
+        overwrite(report, dataset, "spark_monthly_revenue", Map.of());
+    }
+
+    private static void loadClean(SparkSession spark, Path cleanDir, Path rejectedDir, Path rawDir, String dataset,
                             LocalDate asOfDate) {
         // Read and check both inputs before writing anything, so a wrong folder does not leave a half-done load.
         Dataset<Row> invoices = readParquet(spark, cleanDir.resolve("invoices"), InvoiceSchemas.CLEAN_INVOICE);

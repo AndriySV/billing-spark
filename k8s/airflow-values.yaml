@@ -16,7 +16,7 @@ statsd:
 images:
   airflow:
     repository: billing-airflow
-    tag: "0.8"
+    tag: "0.9"
 
 # Fixed keys from Kubernetes Secrets (created by the install script, never in git).
 # Without them the chart makes new random keys on upgrade.

@@ -1,7 +1,7 @@
 from airflow.sdk import DAG, Param
 from airflow.providers.cncf.kubernetes.operators.pod import KubernetesPodOperator
 
-SPARK_IMAGE = "billing-spark:0.8"
+SPARK_IMAGE = "billing-spark:0.9"
 JOBS_PACKAGE = "dev.learning.billingspark.jobs"
 BQ_DATASET = "fin-events-lab.billing_dw"
 
@@ -68,7 +68,12 @@ with DAG(dag_id="billing_pipeline", schedule=None, max_active_runs=1,
     reconcile = spark_job("reconcile", "ReconcileJob", ["/data/clean", "/data/raw", "/data/reconciliation"])
 
     load = spark_job("load_to_bigquery", "LoadToBigQueryJob",
-                     ["/data/clean", "/data/rejected", "/data/raw", BQ_DATASET, "{{ ds }}"],
+                     ["clean", "/data/clean", "/data/rejected", "/data/raw", BQ_DATASET, "{{ ds }}"],
                      extra_confs=BQ_KEY_CONFS)
 
+    # Separate task: the report exists only after monthly_revenue.
+    load_report = spark_job("load_report_to_bigquery", "LoadToBigQueryJob", ["report", "/data/reports", BQ_DATASET],
+                            extra_confs=BQ_KEY_CONFS)
+
     generate >> clean >> [revenue, reconcile, load]
+    revenue >> load_report

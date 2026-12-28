@@ -15,7 +15,12 @@ STAGE="${ROOT}/target/docker"
 
 # Spark is "provided": the base image already has it.
 export JAVA_HOME="$(/usr/libexec/java_home -v 21)"
-mvn -s /Users/asvyryd/IdeaProjects/settings.xml -f "${ROOT}/pom.xml" -o -q clean package \
+# Optional Maven settings: MVN_SETTINGS, or a settings.xml next to the repository folder.
+SETTINGS="${MVN_SETTINGS:-${ROOT}/../settings.xml}"
+MVN_OPTS_SETTINGS=()
+[[ -f "${SETTINGS}" ]] && MVN_OPTS_SETTINGS=(-s "${SETTINGS}")
+
+mvn ${MVN_OPTS_SETTINGS[@]+"${MVN_OPTS_SETTINGS[@]}"} -f "${ROOT}/pom.xml" -o -q clean package \
   -DskipTests -Dspark.scope=provided
 
 # Small build context: only the Dockerfile and the jar are sent to the server, not data/.

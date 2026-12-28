@@ -16,3 +16,19 @@ derby.log
 *-key.json
 gcp-key*.json
 .gcp/
+# Other credentials and local files
+.env
+.env.*
+*.pem
+*.key
+*.p12
+application_default_credentials.json
+billing-bq-adc.json
+key.json
+kubeconfig
+settings.xml
+# Local working notes and tool settings
+CLAUDE.md
+.claude/
+docs/PLAN.md
+docs/BIGQUERY_PLAN.md

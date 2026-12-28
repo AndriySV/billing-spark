@@ -1,10 +1,8 @@
 # GCP setup for the BigQuery warehouse
 
-Project `fin-events-lab`, dataset `billing_dw` (location `EU`). The project also holds the datasets
-`app_logs` and `fin_events`, which do not belong to this pipeline: do not change them, and do not delete the project.
+Project `fin-events-lab`, dataset `billing_dw` (location `EU`).
 
-Billing must be enabled (the BigQuery sandbox has no DML). The billing account has a budget of 10 USD per month;
-a budget sends alerts and does not stop spending.
+Billing must be enabled (the BigQuery sandbox has no DML). Set a budget alert; it warns and does not stop spending.
 
 Run from the repository root. All steps were applied on 2026-12-28.
 

@@ -42,7 +42,7 @@ public final class SparkSessionFactory {
      * With spark.ui.wait=SECONDS the run waits first, so you have time to open the UI in a browser
      * (local: -Dspark.ui.wait=30; cluster: spark-submit --conf spark.ui.wait=30). We read it from the Spark
      * config: Spark copies every spark.* system property there. On a cluster the wait also keeps the executor
-     * pods alive, so you can see them. It holds cluster resources, so use it only for learning; in production,
+     * pods alive, so you can see them. It holds cluster resources, so use it only for debugging; in production,
      * finished jobs are seen with event logs and the Spark History Server.
      */
     public static void stop(SparkSession spark) {

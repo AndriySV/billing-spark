@@ -1,17 +1,3 @@
-```
-DONE so far                          NEXT (spark-submit)
-───────────                          ───────────────────
-image ──kind load──► kind node       spark-submit ── "run billing-spark:0.1, main class X, 2 executors" ──► K8s API
-                     (image stored,                                                                        │
-                      nothing runs)                         K8s starts the driver pod from the image ◄─────┘
-                                                                         │
-                                                                         ▼
-                                                            driver runs main() ──► asks K8s for executor pods
-                                                                         │
-                                                            job ends ──► executors deleted, driver pod "Completed"
-```
-
-
 # Spark on Kubernetes: the flow (cheat sheet)
 
 Two parts: **1. prepare the image** (nothing runs) and **2. run the job** (spark-submit).
@@ -27,8 +13,8 @@ Two parts: **1. prepare the image** (nothing runs) and **2. run the job** (spark
    │                                 │  docker build                              │
    ▼                                 │  ┌──────────────────────┐                  │
  billing-spark.jar ─── jar + ──────► │  │ image                │                  │
- (our code only,       Dockerfile    │  │ billing-spark:0.1    │                  │
-  no Spark inside)                   │  │ = apache/spark:4.3.0 │                  │
+ (our code only,       Dockerfile    │  │ billing-spark:0.9    │                  │
+  no Spark inside)                   │  │ = apache/spark:4.2.1 │                  │
                                      │  │   + our jar          │                  │
                                      │  └──────────┬───────────┘                  │
                                      │             │ kind load docker-image       │
@@ -70,7 +56,7 @@ Two parts: **1. prepare the image** (nothing runs) and **2. run the job** (spark
                          ┌───────────┴───────────┐
                          ▼                       ▼
                   ┌──────────────┐        ┌──────────────┐
-                  │ EXECUTOR 1   │        │ EXECUTOR 2   │   same image billing-spark:0.1
+                  │ EXECUTOR 1   │        │ EXECUTOR 2   │   same image billing-spark:0.9
                   │ runs tasks   │        │ runs tasks   │
                   └──────┬───────┘        └──────┬───────┘
                          │ ④ connect back to the driver (via the service),

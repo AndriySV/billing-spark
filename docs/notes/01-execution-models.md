@@ -72,7 +72,7 @@ Host (8 cores)
  All 8 cores work ✅   but a lot of hand-written plumbing ❌
 ```
 
-## Scenario 3. Spark `local[*]` (what we run now)
+## Scenario 3. Spark `local[*]` (local mode)
 
 ```
 Host (8 cores)

@@ -15,12 +15,12 @@ Our cluster has only one node, so the control plane and the app pods share it.
 ```
 Linux server (ast-lab)
 └── Docker
-    ├── kafka, postgres, mongo, ...        (normal containers, not Kubernetes)
+    ├── kafka, postgres                    (normal containers, not Kubernetes)
     └── kind-control-plane                 <- 1 container = 1 node
         ├── pod: kube-apiserver, etcd, scheduler, controller-manager   (brain)
         ├── pod: coredns, kube-proxy, kindnet
-        ├── pod: ms-api-gateway x2
-        └── pod: ms-user-service x4
+        ├── pod: spark driver
+        └── pod: spark executors x2
 ```
 
 ## 2. kind with workers (possible, we do not use it)
@@ -63,4 +63,4 @@ Production cluster
 | Control plane | same node as the apps | separate nodes, usually 3 |
 | Pods per node | many | many |
 | Images come from | `kind load docker-image` copies it into the node | a registry (ECR, Harbor), pulled by each node |
-| Goal | learning, testing | stability, scale |
+| Goal | development, testing | stability, scale |

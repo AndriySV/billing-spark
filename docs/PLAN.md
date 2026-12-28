@@ -103,6 +103,8 @@ Kubernetes, Docker image, Kafka, streaming, Spring, Delta/Iceberg, Databricks, C
 - [ ] Phase 5 step 5.7 (optional): `KubernetesExecutor`, `SparkKubernetesOperator` or Git-Sync
 - The streaming job stays outside Airflow (it never finishes). `k8s/submit.sh` stays for manual runs.
 
+- [ ] Phase 6: load into BigQuery (own GCP account). Detailed plan with its own phases 1-8: [BIGQUERY_PLAN.md](BIGQUERY_PLAN.md). Current: its Phase 1 (GCP foundation).
+
 Design notes:
 - `tax_rates` is read from `data/raw/` by both CleanInvoicesJob and MonthlyRevenueJob (`ReferenceReader`). It is trusted
   reference data, so it is not copied to `clean/`. Later it could move to its own `data/reference/` folder.

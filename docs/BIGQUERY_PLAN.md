@@ -179,6 +179,17 @@ gcloud auth application-default login \
 
 ---
 
+**Progress (2026-12-28):** `LoadToBigQueryJob` loads `tax_rates` with direct write from the Mac; re-runs keep 5 rows and
+the table definition. Found on the way: the connector needs `spark-mllib` on the classpath, and with impersonated
+credentials it needs the `credentialsScopes` option. Each direct overwrite is a `MERGE` job (20 MB billed for this table).
+`invoices` and `rejected_invoices` load too (checked with 10,000 generated rows: 9,358 + 642; re-runs add nothing;
+another `asOfDate` adds its own rejected partition). `mvn clean verify` passes. The DAG has the task `load_to_bigquery`
+and a `rows` parameter (default 10,000). It ran green on kind (images 0.8, Secret `gcp-bq-sa`); driver logs and table counts checked.
+Still unverified: a failed driver turns the task red.
+Open: the report table; a re-run with zero rejected rows probably keeps that day's old rows.
+
+---
+
 ## Phase 3: run the job on kind
 
 **Goal:** the same job runs as driver + executor pods, using the key from a Secret.

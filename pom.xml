@@ -27,6 +27,8 @@
     <slf4j.version>2.0.17</slf4j.version>
     <postgresql.version>42.7.15</postgresql.version>
     <junit.version>5.12.2</junit.version>
+    <!-- Built for Spark 4.2: check for a matching connector before changing spark.version. -->
+    <bigquery.connector.version>0.46.2</bigquery.connector.version>
 
     <!-- Default job for exec:exec. Override: -Dexec.mainClass=... -->
     <exec.mainClass>dev.learning.billingspark.jobs.HelloSparkJob</exec.mainClass>
@@ -125,6 +127,30 @@
       <groupId>org.postgresql</groupId>
       <artifactId>postgresql</artifactId>
       <version>${postgresql.version}</version>
+    </dependency>
+
+    <!-- The BigQuery connector uses a type from MLlib (org.apache.spark.ml.linalg.SQLDataTypes).
+         A Spark installation has it, so the scope is the same as Spark's. -->
+    <dependency>
+      <groupId>org.apache.spark</groupId>
+      <artifactId>spark-mllib_${scala.binary.version}</artifactId>
+      <version>${spark.version}</version>
+      <scope>${spark.scope}</scope>
+    </dependency>
+
+    <!-- Spark data source "bigquery" (LoadToBigQueryJob). Not in the Spark image, so it goes into our fat jar. -->
+    <dependency>
+      <groupId>com.google.cloud.spark</groupId>
+      <artifactId>spark-4.2-bigquery</artifactId>
+      <version>${bigquery.connector.version}</version>
+      <!-- The jar already contains its libraries, but its POM still lists them. Without this exclusion they are added
+           a second time (jar 11 MB -> 114 MB), with other Netty, Arrow, Jackson and Protobuf versions than Spark's. -->
+      <exclusions>
+        <exclusion>
+          <groupId>*</groupId>
+          <artifactId>*</artifactId>
+        </exclusion>
+      </exclusions>
     </dependency>
 
     <dependency>

@@ -12,3 +12,7 @@ data/
 spark-warehouse/
 metastore_db/
 derby.log
+# Google Cloud service account keys: never commit
+*-key.json
+gcp-key*.json
+.gcp/

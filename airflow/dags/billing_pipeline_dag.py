@@ -1,12 +1,22 @@
-from airflow.sdk import DAG
+from airflow.sdk import DAG, Param
 from airflow.providers.cncf.kubernetes.operators.pod import KubernetesPodOperator
 
-SPARK_IMAGE = "billing-spark:0.7"
+SPARK_IMAGE = "billing-spark:0.8"
 JOBS_PACKAGE = "dev.learning.billingspark.jobs"
+BQ_DATASET = "fin-events-lab.billing_dw"
+
+# The service account key for BigQuery: Secret gcp-bq-sa (gcp/setup.md), mounted as a file into the driver
+# and the executors. Only the load task gets it.
+BQ_KEY_CONFS = [
+    "spark.kubernetes.driver.secrets.gcp-bq-sa=/var/secrets/gcp",
+    "spark.kubernetes.executor.secrets.gcp-bq-sa=/var/secrets/gcp",
+    "spark.kubernetes.driverEnv.GOOGLE_APPLICATION_CREDENTIALS=/var/secrets/gcp/key.json",
+    "spark.executorEnv.GOOGLE_APPLICATION_CREDENTIALS=/var/secrets/gcp/key.json",
+]
 
 
 # One task = one Spark application, submitted like k8s/submit.sh does it.
-def spark_job(task_id, main_class, job_args):
+def spark_job(task_id, main_class, job_args, extra_confs=()):
     name = task_id.replace("_", "-")
     confs = [
         "spark.kubernetes.namespace=spark",
@@ -20,6 +30,7 @@ def spark_job(task_id, main_class, job_args):
         "spark.kubernetes.executor.volumes.persistentVolumeClaim.data.mount.path=/data",
         "spark.eventLog.enabled=true",
         "spark.eventLog.dir=file:/data/spark-events",
+        *extra_confs,
     ]
     return KubernetesPodOperator(
         task_id=task_id,
@@ -44,13 +55,20 @@ def spark_job(task_id, main_class, job_args):
 
 
 # max_active_runs=1: all runs read and write the same /data folders.
-with DAG(dag_id="billing_pipeline", schedule=None, max_active_runs=1):
+# rows: number of generated invoices. Small by default to keep the BigQuery load cheap and quick; change it in
+# the "Trigger" form for a volume run.
+with DAG(dag_id="billing_pipeline", schedule=None, max_active_runs=1,
+         params={"rows": Param(10000, type="integer", minimum=1000, maximum=1000000)}):
 
     # {{ ds }} is the run's date: the same "as of" date for the generator and the cleaner.
-    generate = spark_job("generate_data", "GenerateDataJob", ["/data/raw", "1000000", "42", "{{ ds }}"])
+    generate = spark_job("generate_data", "GenerateDataJob", ["/data/raw", "{{ params.rows }}", "42", "{{ ds }}"])
     clean = spark_job("clean_invoices", "CleanInvoicesJob",
                       ["/data/raw", "/data/clean", "/data/rejected", "{{ ds }}"])
     revenue = spark_job("monthly_revenue", "MonthlyRevenueJob", ["/data/clean", "/data/raw", "/data/reports"])
     reconcile = spark_job("reconcile", "ReconcileJob", ["/data/clean", "/data/raw", "/data/reconciliation"])
 
-    generate >> clean >> [revenue, reconcile]
+    load = spark_job("load_to_bigquery", "LoadToBigQueryJob",
+                     ["/data/clean", "/data/rejected", "/data/raw", BQ_DATASET, "{{ ds }}"],
+                     extra_confs=BQ_KEY_CONFS)
+
+    generate >> clean >> [revenue, reconcile, load]

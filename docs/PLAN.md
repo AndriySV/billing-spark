@@ -103,7 +103,7 @@ Kubernetes, Docker image, Kafka, streaming, Spring, Delta/Iceberg, Databricks, C
 - [ ] Phase 5 step 5.7 (optional): `KubernetesExecutor`, `SparkKubernetesOperator` or Git-Sync
 - The streaming job stays outside Airflow (it never finishes). `k8s/submit.sh` stays for manual runs.
 
-- [ ] Phase 6: load into BigQuery (own GCP account). Detailed plan with its own phases 1-8: [BIGQUERY_PLAN.md](BIGQUERY_PLAN.md). Its Phase 1 is done (2026-12-28): dataset `billing_dw`, 4 tables (`sql/bigquery/`), service account `billing-bq-loader` without a key (`gcp/setup.md`). Next: its Phase 2 (load job).
+- [ ] Phase 6: load into BigQuery (own GCP account). Detailed plan with its own phases 1-8: [BIGQUERY_PLAN.md](BIGQUERY_PLAN.md). Its Phase 1 is done (2026-12-28): dataset `billing_dw`, 4 tables (`sql/bigquery/`), service account `billing-bq-loader` without a key (`gcp/setup.md`). `LoadToBigQueryJob` loads `invoices`, `rejected_invoices`, `tax_rates`, also from the DAG `billing_pipeline` (images 0.8, Secret `gcp-bq-sa`). Next: its Phase 4 (revenue in SQL).
   - [x] Whole project moved to Spark 4.2.1 (2026-12-28): image `billing-spark:0.7`, `billing-airflow:0.7`. All tests pass; `billing_pipeline` green with the same counts as on 4.3.0; History Server reads the old event logs; streaming job writes windows from a fresh checkpoint (the 4.3 one is kept at `/data/checkpoints/payments-4.3.bak`).
 
 Design notes:

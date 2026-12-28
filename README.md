@@ -31,6 +31,44 @@ The batch jobs run on Kubernetes and are orchestrated by Airflow:
 
 ![The batch pipeline in Airflow, all tasks green](docs/images/billing-pipeline.png)
 
+### Infrastructure
+
+```mermaid
+flowchart LR
+    DEV["Developer machine<br/>Maven, kubectl, IntelliJ"]
+    subgraph SERVER["Linux server with Docker"]
+        subgraph KIND["Kubernetes cluster (kind)"]
+            subgraph NSA["namespace: airflow"]
+                AF["Airflow"]
+            end
+            subgraph NSS["namespace: spark"]
+                PROD["Payment event producer"]
+                DRV["Spark driver pod"]
+                EXE["Spark executor pods"]
+                VOL[("Shared volume<br/>CSV and Parquet files")]
+                HIS["Spark History Server"]
+            end
+        end
+        KAF[("Kafka<br/>3 brokers")]
+        PG[("PostgreSQL")]
+    end
+    subgraph GCP["Google Cloud (GCP)"]
+        BQ[("BigQuery")]
+    end
+
+    DEV -->|"images, deployments, jobs"| KIND
+    AF -->|"spark-submit"| DRV
+    DRV -->|"runs tasks on"| EXE
+    EXE <--> VOL
+    HIS -->|"reads event logs"| VOL
+    PROD --> KAF
+    KAF --> EXE
+    DRV -->|"totals per minute"| PG
+    EXE -->|"load"| BQ
+```
+
+Kafka and PostgreSQL run as Docker containers next to the Kubernetes cluster, not inside it.
+
 ## Highlights
 
 ### Batch processing with Spark

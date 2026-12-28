@@ -1,6 +1,6 @@
 # billing-spark
 
-Learning project: a billing batch pipeline with Apache Spark 4.3.0 (Java 21, Maven, DataFrame API).
+A billing batch pipeline with Apache Spark 4.2.1 (Java 21, Maven, DataFrame API).
 Full plan and rules: [docs/PLAN.md](docs/PLAN.md). Current state: Phase 1 done: data generator, CleanInvoicesJob, MonthlyRevenueJob.
 
 ## Requirements
@@ -67,7 +67,7 @@ The Spark UI SQL tab (with `-Dspark.ui.wait=120`) shows the final plan with real
 ## IntelliJ IDEA run configuration
 Spark needs extra JVM options on Java 17+, or you get `InaccessibleObjectException`.
 Run configuration: main class `dev.learning.billingspark.jobs.HelloSparkJob`, JDK 21. Put this in **VM options**
-(copied from `extraJavaTestArgs` in the Spark 4.3.0 `pom.xml`):
+(copied from `extraJavaTestArgs` in the Spark 4.2.1 `pom.xml`):
 
     -XX:+IgnoreUnrecognizedVMOptions --add-modules=jdk.incubator.vector --add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.lang.invoke=ALL-UNNAMED --add-opens=java.base/java.lang.reflect=ALL-UNNAMED --add-opens=java.base/java.io=ALL-UNNAMED --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.util.concurrent=ALL-UNNAMED --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED --add-opens=java.base/jdk.internal.ref=ALL-UNNAMED --add-opens=java.base/sun.nio.ch=ALL-UNNAMED --add-opens=java.base/sun.nio.cs=ALL-UNNAMED --add-opens=java.base/sun.security.action=ALL-UNNAMED --add-opens=java.base/sun.util.calendar=ALL-UNNAMED -Dio.netty.tryReflectionSetAccessible=true --enable-native-access=ALL-UNNAMED -XX:+EnableDynamicAgentLoading
 

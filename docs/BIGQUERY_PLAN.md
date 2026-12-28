@@ -11,20 +11,21 @@ with the same rule as before: explain, show the command, wait for OK, run, expla
 |---|---|
 | Connector for Spark 4.3.0? | **No.** There is no `spark-4.3-bigquery`. Newest is `spark-4.2-bigquery` 0.46.2. |
 | Java 21? | The connector requires Java 17 or newer. Java 21 is not named explicitly; Phase 2 tests it. |
-| Decision | **The load job runs on Spark 4.2.1** with `spark-4.2-bigquery` 0.46.2. Existing jobs stay on 4.3.0. |
+| Decision (2026-12-28) | **The whole project moves from Spark 4.3.0 to 4.2.1**, with `spark-4.2-bigquery` 0.46.2. |
 
-The load job only reads Parquet, which Spark 4.2 can read when 4.3 wrote it.
-Re-check for a 4.3 connector before Phase 2.
+Nothing in the project needs 4.3, and one Spark version is simpler than two builds, images and `spark-submit` versions.
+Spark 4.2.1 uses the same Scala, Kafka, SLF4J, Log4j and Hadoop versions and the same `--add-opens` options as 4.3.0.
+Move back up when a 4.3 connector exists.
 
-Other options, not chosen: run the 4.2 connector on 4.3 (unsupported), or skip the connector
-(Parquet to GCS, then BigQuery load jobs through the Java client; the connector is not used).
+Other options, not chosen: a separate loader project on 4.2.1 (two Spark versions), the 4.2 connector on 4.3
+(unsupported), or no connector (Parquet to GCS, then load jobs through the Java client).
 
 ### Other decisions
 
 | Topic | Decision |
 |---|---|
 | Location | `EU` multi-region for the dataset and the bucket. Cannot be changed later. |
-| Code layout | New standalone Maven project `bigquery-loader/` (own `pom.xml`, jar, image). Root `pom.xml` and existing jobs do not change. |
+| Code layout | `LoadToBigQueryJob` is one more class in `jobs/`. Same `pom.xml`, jar and image. The code of existing jobs does not change. |
 | Table definition | SQL DDL in the repo owns schema, partitioning and clustering. Spark only writes rows. |
 | Write method | **Direct** (main path). Indirect is practiced in Phase 6. |
 | Idempotency | Full overwrite for the fact table; one-partition overwrite for rejected rows. |
@@ -139,9 +140,9 @@ dataset. No `Editor`, `Owner` or `bigquery.admin`. `readSessionUser` only if a j
 **Goal:** `LoadToBigQueryJob` loads local Parquet into BigQuery, and a re-run changes nothing.
 
 **Steps**
-1. Check Maven Central for Spark 4.2.1 and the connector version (also: a fixed release for #1607).
-2. Create `bigquery-loader/` with `spark-sql` 4.2.1 (same `spark.scope` switch), the connector, JUnit 5, and the same `--add-opens` argfile idea.
-3. Write the job. Args: `<mode: clean|report> <cleanDir> <rejectedDir> <rawDir> <reportsDir> <project.dataset> <asOfDate>`.
+1. (Done 2026-12-28) Move the project to Spark 4.2.1: `pom.xml`, `k8s/Dockerfile`, `k8s/history-server.yaml`, `k8s/submit.sh`, a 4.2.1 `spark-submit` in `~/tools`, a new image tag (also in the DAG), docs.
+2. (Done 2026-12-28) Prove nothing broke: `mvn clean verify`, then the pipeline on kind. Delete `/data/checkpoints/payments` before starting the streaming job again: a 4.3 checkpoint may not work on 4.2.
+3. Add the connector to `pom.xml` and write `LoadToBigQueryJob`. Args: `<mode: clean|report> <cleanDir> <rejectedDir> <rawDir> <reportsDir> <project.dataset> <asOfDate>`.
    - `clean`: `invoices`, `rejected_invoices`, `tax_rates`. `report`: `spark_monthly_revenue`.
    - Explicit Spark schemas. Compare them with the Parquet file schema and fail on a difference (Spark fills a missing Parquet column with null without an error).
    - Pure methods add `as_of_date` and `loaded_at` to rejected rows.
@@ -151,9 +152,9 @@ dataset. No `Editor`, `Owner` or `bigquery.admin`. `readSessionUser` only if a j
 7. For `rejected_invoices`, test `spark.sql.sources.partitionOverwriteMode=DYNAMIC` with direct write. The README does not say it works. Fallback: indirect write with `datePartition` (moves part of Phase 6 here).
 
 **Files**
-- `bigquery-loader/pom.xml`, `spark-jvm.args`
-- `bigquery-loader/src/main/java/.../bigquery/` (`LoadToBigQueryJob`, `LoadSchemas`, `BigQueryWriter`, a small session factory)
-- `bigquery-loader/src/test/java/.../` (transform and schema tests; no calls to GCP)
+- `pom.xml`
+- `src/main/java/dev/learning/billingspark/jobs/LoadToBigQueryJob.java`, schemas in `model/InvoiceSchemas`
+- `src/test/java/dev/learning/billingspark/jobs/LoadToBigQueryJobTest.java` (no calls to GCP)
 
 **GCP commands**
 ```bash
@@ -164,7 +165,7 @@ gcloud auth application-default login \
 ```
 
 **Done when**
-- `mvn clean verify` passes in `bigquery-loader/`, and the root build still passes.
+- `mvn clean verify` passes.
 - BigQuery row counts equal the Parquet counts.
 - A second run gives the same counts and no duplicate `invoice_id`.
 - After the overwrite, partitioning, clustering, column types and descriptions are still there.
@@ -186,8 +187,8 @@ gcloud auth application-default login \
 1. Add key file patterns to `.gitignore` **before** creating the key. Store the key outside the repo.
 2. Create the key and the Secret `gcp-bq-sa` in namespace `spark`, then delete the local file.
 3. Check that a pod can reach `bigquery.googleapis.com` and `bigquerystorage.googleapis.com`.
-4. Build image `billing-bq:0.1` from `apache/spark:4.2.1-java21-scala`, load it into kind.
-5. Submit with a **Spark 4.2.1** `spark-submit` (download to `~/tools`), with these extra settings:
+4. Build a new `billing-spark` image tag with `k8s/build-image.sh`.
+5. Submit with `k8s/submit.sh`, with these extra settings:
 ```
 spark.kubernetes.driver.secrets.gcp-bq-sa=/var/secrets/gcp
 spark.kubernetes.executor.secrets.gcp-bq-sa=/var/secrets/gcp
@@ -197,8 +198,6 @@ spark.executorEnv.GOOGLE_APPLICATION_CREDENTIALS=/var/secrets/gcp/key.json
 
 **Files**
 - `.gitignore` (`*-key.json`, `gcp-key*.json`, `.gcp/`)
-- `bigquery-loader/Dockerfile`, `bigquery-loader/build-image.sh`
-- `k8s/submit.sh`: allow `SPARK_HOME` and the image name to be overridden; defaults unchanged
 - `.run/LoadToBigQueryJob on kind.run.xml`
 
 **GCP and cluster commands**
@@ -293,22 +292,22 @@ generate >> clean >> load_bq_clean ----------------------+
 `load_bq_report` is separate because the report exists only after `revenue`.
 
 **Steps**
-1. Give `spark_job` optional parameters for image and extra `--conf` values. Existing tasks keep their settings.
+1. Give `spark_job` an optional parameter for extra `--conf` values. Existing tasks keep their settings.
 2. Add the two load tasks with `{{ ds }}` as `asOfDate`.
 3. Add `bq_transform_verify`: a `KubernetesPodOperator` with a small Google Cloud CLI image plus our SQL files.
    It mounts the Secret, activates the service account, and runs the SQL with `--maximum_bytes_billed`.
-4. Ship a new Airflow image tag (`billing-airflow:0.7`).
+4. Ship a new Airflow image tag.
 5. **Test that a failed Spark driver turns the task red.** This was skipped in step 5.5 and matters now.
    If it stays green, fix that before trusting the DAG.
 
-**Files:** `airflow/dags/billing_pipeline_dag.py`, `bigquery-loader/sql.Dockerfile`, `k8s/airflow-values.yaml`
+**Files:** `airflow/dags/billing_pipeline_dag.py`, `k8s/bq-sql.Dockerfile`, `k8s/airflow-values.yaml`
 
 **GCP resources:** none new.
 
 **Done when:** a full run is green, a second run for the same date is green with the same counts, and a forced
 failure (wrong dataset name) is red.
 
-**Risks:** hidden green failures; launcher and driver image versions mixed up; the CLI image is large and slow to load into kind.
+**Risks:** hidden green failures; the CLI image is large and slow to load into kind.
 No new RBAC is expected; confirm it.
 
 ---
@@ -319,7 +318,7 @@ No new RBAC is expected; confirm it.
 
 **Steps**
 1. Create a staging bucket with a 1-day delete rule, and grant the service account access to this bucket only.
-2. Add the `gcs-connector` jar (version checked against the Hadoop version in Spark 4.2.1) and the Hadoop
+2. Add the `gcs-connector` jar (version checked against Hadoop 3.5.0) and the Hadoop
    settings that the connector README lists for indirect write on self-managed Spark 4.2.
 3. Add an option `writeMethod=direct|indirect`. Keep `direct` as default.
 4. Run both and compare duration, job history and data.
@@ -335,7 +334,7 @@ gcloud storage buckets add-iam-policy-binding gs://fin-events-lab-bq-staging \
   --role=roles/storage.objectAdmin
 ```
 
-**Files:** loader `pom.xml` and writer, `gcp/lifecycle.json`, `gcp/setup.md`
+**Files:** `pom.xml`, `LoadToBigQueryJob`, `gcp/lifecycle.json`, `gcp/setup.md`
 
 **Done when:** both methods give identical tables, and the bucket is empty after the job.
 

@@ -1,4 +1,4 @@
-# JVM options needed by Spark on Java 17+. Copied from extraJavaTestArgs in the Spark 4.3.0 pom.xml.
+# JVM options needed by Spark on Java 17+. Copied from extraJavaTestArgs in the Spark 4.2.1 pom.xml.
 # Used by Maven Surefire (tests) and exec:exec (running jobs). One option per line (Java @argfile format).
 -XX:+IgnoreUnrecognizedVMOptions
 --add-modules=jdk.incubator.vector

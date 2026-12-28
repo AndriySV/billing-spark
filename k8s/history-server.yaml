@@ -21,7 +21,7 @@ spec:
       # Spark fails at start if spark.eventLog.dir does not exist, so create it before anything runs.
       initContainers:
         - name: create-event-dir
-          image: apache/spark:4.3.0-java21-scala
+          image: apache/spark:4.2.1-java21-scala
           imagePullPolicy: IfNotPresent
           command: ["mkdir", "-p", "/data/spark-events"]
           volumeMounts:
@@ -31,7 +31,7 @@ spec:
         - name: history-server
           # The official image: the History Server is part of Spark and does not need our jar,
           # so a new job image never means a new History Server.
-          image: apache/spark:4.3.0-java21-scala
+          image: apache/spark:4.2.1-java21-scala
           imagePullPolicy: IfNotPresent
           command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.history.HistoryServer"]
           env:

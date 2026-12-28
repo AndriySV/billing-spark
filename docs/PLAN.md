@@ -19,7 +19,7 @@ Design so later phases can be added without a rewrite. Implement only what the c
 
 ## Technical decisions
 - Java 21, Maven, single module for now.
-- Apache Spark 4.x with Scala 2.13 artifacts (e.g. `spark-sql_2.13`). Always check the current stable version on the official Spark site / Maven Central. Do not guess versions. Chosen: **Spark 4.3.0** (latest release on Maven Central, runs on Java 17/21/25).
+- Apache Spark 4.x with Scala 2.13 artifacts (e.g. `spark-sql_2.13`). Always check the current stable version on the official Spark site / Maven Central. Do not guess versions. Chosen: **Spark 4.2.1** (since 2026-12-28; was 4.3.0). The BigQuery connector has no 4.3 build (see [BIGQUERY_PLAN.md](BIGQUERY_PLAN.md)).
 - DataFrame / Dataset API only. No RDD API.
 - No Spring / Spring Boot. Plain Java `main` methods. Spark has its own lifecycle and dependencies, and Spring only adds classpath conflicts.
 - Tests: JUnit 5 with a local `SparkSession`.
@@ -59,7 +59,7 @@ Each job has its own `main`, takes input/output paths as arguments (with default
 - One simple end-to-end test (generate small data -> clean -> report) in a temp directory.
 
 ## Known pitfall
-On Java 17+, Spark can fail with `InaccessibleObjectException` because of module access. Needed `--add-opens` JVM options must be set for Maven Surefire, for running jobs from Maven (`exec-maven-plugin`), and documented for an IntelliJ IDEA run configuration. The options are taken from `extraJavaTestArgs` in the official Spark 4.3.0 `pom.xml`.
+On Java 17+, Spark can fail with `InaccessibleObjectException` because of module access. Needed `--add-opens` JVM options must be set for Maven Surefire, for running jobs from Maven (`exec-maven-plugin`), and documented for an IntelliJ IDEA run configuration. The options are taken from `extraJavaTestArgs` in the official Spark 4.2.1 `pom.xml`.
 
 ## Out of scope for now
 Kubernetes, Docker image, Kafka, streaming, Spring, Delta/Iceberg, Databricks, CI/CD. We discuss these in later steps.
@@ -104,6 +104,7 @@ Kubernetes, Docker image, Kafka, streaming, Spring, Delta/Iceberg, Databricks, C
 - The streaming job stays outside Airflow (it never finishes). `k8s/submit.sh` stays for manual runs.
 
 - [ ] Phase 6: load into BigQuery (own GCP account). Detailed plan with its own phases 1-8: [BIGQUERY_PLAN.md](BIGQUERY_PLAN.md). Its Phase 1 is done (2026-12-28): dataset `billing_dw`, 4 tables (`sql/bigquery/`), service account `billing-bq-loader` without a key (`gcp/setup.md`). Next: its Phase 2 (load job).
+  - [x] Whole project moved to Spark 4.2.1 (2026-12-28): image `billing-spark:0.7`, `billing-airflow:0.7`. All tests pass; `billing_pipeline` green with the same counts as on 4.3.0; History Server reads the old event logs; streaming job writes windows from a fresh checkpoint (the 4.3 one is kept at `/data/checkpoints/payments-4.3.bak`).
 
 Design notes:
 - `tax_rates` is read from `data/raw/` by both CleanInvoicesJob and MonthlyRevenueJob (`ReferenceReader`). It is trusted

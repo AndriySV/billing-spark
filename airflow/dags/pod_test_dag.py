@@ -7,7 +7,7 @@ with DAG(dag_id="pod_test", schedule=None):
         task_id="start_pod",
         name="airflow-pod-test",
         namespace="spark",
-        image="billing-spark:0.6",
+        image="billing-spark:0.7",
         image_pull_policy="IfNotPresent",
         cmds=["echo"],
         arguments=["Hello from a pod in spark"],

@@ -9,7 +9,7 @@ set -euo pipefail
 NAME="$1"
 MAIN_CLASS="$2"
 shift 2
-IMAGE_TAG="${IMAGE_TAG:-0.6}"
+IMAGE_TAG="${IMAGE_TAG:-0.7}"
 
 # Split the rest at "--": before it are spark-submit options, after it are the job's main() args.
 SPARK_OPTS=()
@@ -21,6 +21,9 @@ done
 JOB_ARGS=("$@")
 
 export JAVA_HOME="$(/usr/libexec/java_home -v 21)"
+# A SPARK_HOME from the caller's shell wins over the script's own folder, so set it here.
+# It must be the same Spark version as the job image.
+export SPARK_HOME="$HOME/tools/spark-4.2.1-bin-hadoop3"
 K8S_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # The driver pod has a fixed name (easy to find, port-forward, read logs), so remove the last run's pod.
@@ -30,7 +33,7 @@ kubectl delete pod -n spark "${NAME}-driver" --ignore-not-found
 # executors read and write the files themselves, the driver does not pass data to them.
 # The driver also writes its event log there, for the History Server (k8s/history-server.yaml).
 # The pod template lets pods reach Kafka and Postgres on the server (ast-lab -> 172.24.0.1).
-"$HOME/tools/spark-4.3.0-bin-hadoop3/bin/spark-submit" \
+"$SPARK_HOME/bin/spark-submit" \
   --master k8s://https://localhost:33907 \
   --deploy-mode cluster \
   --name "${NAME}" \

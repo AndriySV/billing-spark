@@ -13,17 +13,17 @@
     <maven.compiler.release>21</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
-    <spark.version>4.3.0</spark.version>
+    <spark.version>4.2.1</spark.version>
     <scala.binary.version>2.13</scala.binary.version>
     <!-- Switch with: mvn package -Dspark.scope=provided
          compile  = Spark jars are on the classpath (local runs, IDE, tests).
          provided = the cluster already has Spark, so our jar must not contain it (Phase 2). -->
     <spark.scope>compile</spark.scope>
 
-    <!-- The same version that spark-sql-kafka-0-10 4.3.0 uses (spark-parent pom: kafka.version),
+    <!-- The same version that spark-sql-kafka-0-10 4.2.1 uses (spark-parent pom: kafka.version),
          so the fat jar never has two kafka-clients versions. -->
     <kafka.version>3.9.2</kafka.version>
-    <!-- Spark 4.3.0's version (spark-parent pom: slf4j.version). -->
+    <!-- Spark 4.2.1's version (spark-parent pom: slf4j.version). -->
     <slf4j.version>2.0.17</slf4j.version>
     <postgresql.version>42.7.15</postgresql.version>
     <junit.version>5.12.2</junit.version>

@@ -1,7 +1,7 @@
 from airflow.sdk import DAG
 from airflow.providers.cncf.kubernetes.operators.pod import KubernetesPodOperator
 
-SPARK_IMAGE = "billing-spark:0.6"
+SPARK_IMAGE = "billing-spark:0.7"
 
 with DAG(dag_id="hello_spark", schedule=None):
 
